@@ -1,8 +1,45 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_frontend/file_upload_page.dart';
+import 'package:dio/dio.dart';
 
 class LoginPage extends StatelessWidget {
-  const LoginPage({super.key});
+  LoginPage({super.key});
+  bool log_state = false;
+
+  final TextEditingController usernameController = TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
+
+  Future<void> _login() async {
+    final dio = Dio();
+
+    try {
+      var response = await dio.post(
+        'http://10.0.2.2:8000/users/login',
+        data: {
+          'username': usernameController.text,
+          'password': passwordController.text,
+        },
+        options: Options(
+          contentType: Headers.formUrlEncodedContentType, // Use JSON if required
+          validateStatus: (status) {
+            return status! < 500; // Allow status codes less than 500
+          },
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        print('Login successful');
+        log_state = true;
+      } else {
+        print('Login failed with status code: ${response.statusCode}');
+        print('Response data: ${response.data}');
+        log_state = false;
+      }
+    } catch (e) {
+      print('Error during login: $e');
+      log_state = false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -17,11 +54,9 @@ class LoginPage extends StatelessWidget {
         ),
       ),
       body: Center(
-        // Wrap the Column in a Center widget
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment:
-              CrossAxisAlignment.center, // Center children horizontally
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             SizedBox(height: 100),
             Padding(
@@ -54,6 +89,7 @@ class LoginPage extends StatelessWidget {
                     Container(
                       width: 300,
                       child: TextFormField(
+                        controller: usernameController,
                         keyboardType: TextInputType.emailAddress,
                         decoration: InputDecoration(
                           labelText: 'Username',
@@ -74,8 +110,9 @@ class LoginPage extends StatelessWidget {
                     ),
                     SizedBox(height: 20),
                     Container(
-                      width: 300, // Add a fixed width for consistency
+                      width: 300,
                       child: TextFormField(
+                        controller: passwordController,
                         keyboardType: TextInputType.visiblePassword,
                         decoration: InputDecoration(
                           labelText: 'Password',
@@ -99,15 +136,21 @@ class LoginPage extends StatelessWidget {
                       width: 200,
                       height: 50,
                       child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (context) => FileUploadPage()),
-                          );
+                        onPressed: () async {
+                          //await _login();
+                          if (true) {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (context) => FileUploadPage()),
+                            );
+                          } else {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Login failed. Please check your credentials.')),
+                            );
+                          }
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor:
-                              const Color.fromARGB(255, 58, 60, 49),
+                          backgroundColor: const Color.fromARGB(255, 58, 60, 49),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
