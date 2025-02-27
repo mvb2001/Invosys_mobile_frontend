@@ -3,15 +3,11 @@ import 'package:camera/camera.dart';
 import 'package:dotted_border/dotted_border.dart';
 import 'take_picture_screen.dart';
 import 'image_upload_page.dart';
+import 'file_upload_screen_page.dart';
 import 'login_page.dart';
 
 class FileUploadPage extends StatelessWidget {
   const FileUploadPage({super.key});
-
-  Future<void> _uploadFile() async {
-    // Implement your file upload logic here
-    print("Upload file tapped");
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +43,12 @@ class FileUploadPage extends StatelessWidget {
 
             // Dotted Border with Gesture Detector
             GestureDetector(
-              onTap: _uploadFile, // Calls the upload function on tap
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => FileUploadScreen()),
+                );
+              }, // Calls the upload function on tap
               child: DottedBorder(
                 color: Colors.grey,
                 dashPattern: [8, 4],

@@ -120,6 +120,7 @@ class DisplayPictureScreen extends StatelessWidget {
         );
       }
       print("Testing : " + imagePath);
+      
     } catch (e) {
       print("Upload error: $e");
       ScaffoldMessenger.of(context).showSnackBar(
