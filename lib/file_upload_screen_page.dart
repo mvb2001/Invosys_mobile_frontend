@@ -51,7 +51,9 @@ class _FileUploadScreenState extends State<FileUploadScreen> {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: jsonEncode({'file': base64File}),
+        body: jsonEncode({
+          'fileString': base64File,
+        }),
       );
 
       if (response.statusCode == 200) {
@@ -76,23 +78,57 @@ class _FileUploadScreenState extends State<FileUploadScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text("Base64 File Encoding"),
+        backgroundColor: const Color.fromARGB(255, 87, 90, 73),
+        title: const Text(
+          'Choose your File',
+          style: TextStyle(color: Colors.white),
+        ),
       ),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            ElevatedButton(
-              onPressed: _pickFile,
-              child: Text("Pick a File"),
+            SizedBox(
+              width: 200,
+              height: 50,
+              child: ElevatedButton.icon(
+                onPressed: () => {_pickFile()},
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.grey.shade700,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                icon: const Icon(Icons.attach_file,
+                    size: 25, color: Colors.white), // Add your preferred icon
+                label: const Text(
+                  'Choose a File',
+                  style: TextStyle(fontSize: 18, color: Colors.white),
+                ),
+              ),
             ),
             SizedBox(height: 20),
             if (_filePath != null) ...[
               Text("Selected File: $_filePath"),
               SizedBox(height: 20),
-              ElevatedButton(
-                onPressed: () => uploadFile(context),
-                child: Text("Upload File"),
+              SizedBox(
+                width: 200,
+                height: 50,
+                child: ElevatedButton.icon(
+                  onPressed: () => {uploadFile(context)},
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.grey.shade700,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  icon: const Icon(Icons.upload,
+                      size: 25, color: Colors.white), // Use any icon you want
+                  label: const Text(
+                    'Upload',
+                    style: TextStyle(fontSize: 18, color: Colors.white),
+                  ),
+                ),
               ),
             ]
           ],

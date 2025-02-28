@@ -1,44 +1,40 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_frontend/file_upload_page.dart';
-import 'package:mobile_frontend/file_upload_screen_page.dart';
 import 'package:dio/dio.dart';
 
 class LoginPage extends StatelessWidget {
   LoginPage({super.key});
-  bool log_state = false;
 
   final TextEditingController usernameController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
 
-  Future<void> _login() async {
-    final dio = Dio();
+  final Dio dio = Dio();  // Create Dio instance
 
+  Future<bool> _login() async {
     try {
       var response = await dio.post(
-        'http://10.0.2.2:8000/users/login',
+        'http://10.0.2.2:8000/login',  // Corrected URL
         data: {
           'username': usernameController.text,
           'password': passwordController.text,
         },
         options: Options(
-          contentType: Headers.formUrlEncodedContentType, // Use JSON if required
-          validateStatus: (status) {
-            return status! < 500; // Allow status codes less than 500
-          },
+          contentType: Headers.formUrlEncodedContentType,
+          validateStatus: (status) => status! < 500,
         ),
       );
-
       if (response.statusCode == 200) {
         print('Login successful');
-        log_state = true;
+        print('Token: ${response.data['access_token']}');  // Example to store token if needed
+        return true;  // Login successful
       } else {
         print('Login failed with status code: ${response.statusCode}');
         print('Response data: ${response.data}');
-        log_state = false;
+        return false;  // Login failed
       }
     } catch (e) {
       print('Error during login: $e');
-      log_state = false;
+      return false;  // Error occurred
     }
   }
 
@@ -47,11 +43,9 @@ class LoginPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: const Color.fromARGB(255, 87, 90, 73),
-        title: Text(
+        title: const Text(
           'Login',
-          style: TextStyle(
-            color: Colors.white,
-          ),
+          style: TextStyle(color: Colors.white),
         ),
       ),
       body: Center(
@@ -59,9 +53,9 @@ class LoginPage extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            SizedBox(height: 100),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20),
+            const SizedBox(height: 100),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 20),
               child: Column(
                 children: [
                   Text(
@@ -87,7 +81,7 @@ class LoginPage extends StatelessWidget {
               child: Form(
                 child: Column(
                   children: [
-                    Container(
+                    SizedBox(
                       width: 300,
                       child: TextFormField(
                         controller: usernameController,
@@ -95,58 +89,67 @@ class LoginPage extends StatelessWidget {
                         decoration: InputDecoration(
                           labelText: 'Username',
                           hintText: 'Enter your username',
-                          prefixIcon: Icon(Icons.person),
+                          prefixIcon: const Icon(Icons.person),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
                         ),
-                        onChanged: (String value) {},
-                        validator: (value) {
-                          if (value!.isEmpty) {
-                            return 'Please enter your username';
-                          }
-                          return null;
-                        },
                       ),
                     ),
-                    SizedBox(height: 20),
-                    Container(
+                    const SizedBox(height: 20),
+                    SizedBox(
                       width: 300,
                       child: TextFormField(
                         controller: passwordController,
                         keyboardType: TextInputType.visiblePassword,
+                        obscureText: true,
                         decoration: InputDecoration(
                           labelText: 'Password',
                           hintText: 'Enter your password',
-                          prefixIcon: Icon(Icons.lock),
+                          prefixIcon: const Icon(Icons.lock),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
                         ),
-                        onChanged: (String value) {},
-                        validator: (value) {
-                          if (value!.isEmpty) {
-                            return 'Please enter your password';
-                          }
-                          return null;
-                        },
                       ),
                     ),
-                    SizedBox(height: 20),
-                    Container(
+                    Padding(
+                      padding: const EdgeInsets.only(right: 36),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: () {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Forgot Password clicked'),
+                              ),
+                            );
+                          },
+                          child: const Text(
+                            'Forgot Password?',
+                            style: TextStyle(color: Colors.grey, fontSize: 14),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
                       width: 200,
                       height: 50,
                       child: ElevatedButton(
                         onPressed: () async {
-                          //await _login();
-                          if (true) {
+                          bool loginSuccess = await _login();
+                          if (loginSuccess) {
                             Navigator.push(
                               context,
-                              MaterialPageRoute(builder: (context) => FileUploadPage()),
+                              MaterialPageRoute(
+                                builder: (context) => const FileUploadPage(),
+                              ),
                             );
                           } else {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Login failed. Please check your credentials.')),
+                              const SnackBar(
+                                content: Text('Login failed. Please check your credentials.'),
+                              ),
                             );
                           }
                         },
@@ -156,21 +159,18 @@ class LoginPage extends StatelessWidget {
                             borderRadius: BorderRadius.circular(10),
                           ),
                         ),
-                        child: Text(
+                        child: const Text(
                           'Login',
-                          style: TextStyle(
-                            fontSize: 20,
-                            color: Colors.white,
-                          ),
+                          style: TextStyle(fontSize: 20, color: Colors.white),
                         ),
                       ),
                     ),
-                    SizedBox(height: 150),
-                    Text(
+                    const SizedBox(height: 130),
+                    const Text(
                       'Powered By:',
                       style: TextStyle(color: Colors.black, fontSize: 12),
                     ),
-                    Text(
+                    const Text(
                       'Hello World',
                       style: TextStyle(
                         color: Colors.black,
