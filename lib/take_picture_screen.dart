@@ -4,9 +4,6 @@ import 'dart:convert'; // Add this import for Base64 encoding
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:path/path.dart';
-import 'package:mime/mime.dart';
-import 'package:http_parser/http_parser.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
