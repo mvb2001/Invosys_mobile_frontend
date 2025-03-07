@@ -1,5 +1,4 @@
 import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -22,13 +21,21 @@ class _UserProfilePageState extends State<UserProfilePage> {
     if (pickedFile != null) {
       setState(() {
         _imageFile = File(pickedFile.path);
-        _showChangeText = true; // Show "Change" after selecting image
+        _showChangeText = false; // Hide "Change" after successful upload
+      });
+    } else {
+      setState(() {
+        _showChangeText = false; // Also hide "Change" if no image is picked
       });
     }
   }
 
   // Function to show bottom sheet for selecting image source
   void _showImagePicker() {
+    setState(() {
+      _showChangeText = true; // Show "Change" immediately when tapped
+    });
+
     showModalBottomSheet(
       context: context,
       shape: RoundedRectangleBorder(
@@ -59,7 +66,12 @@ class _UserProfilePageState extends State<UserProfilePage> {
           ),
         );
       },
-    );
+    ).whenComplete(() {
+      // Always hide "Change" when the bottom sheet is dismissed
+      setState(() {
+        _showChangeText = false;
+      });
+    });
   }
 
   @override
@@ -117,7 +129,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
                         ),
                       ),
 
-                      // "Change" Overlay Text when photo already exists
+                      // "Change" Overlay Text - visible only when the user taps the avatar
                       if (_showChangeText)
                         Container(
                           width: 80,

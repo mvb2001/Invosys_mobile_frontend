@@ -39,7 +39,7 @@ class _FileUploadPageState extends State<FileUploadPage> {
       ),
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
-        selectedItemColor: const Color.fromARGB(255, 66, 69, 56),
+        selectedItemColor: const Color.fromARGB(255, 48, 50, 41),
         unselectedItemColor: const Color.fromARGB(255, 162, 161, 161),
         currentIndex: _selectedIndex,
         onTap: _onItemTapped,

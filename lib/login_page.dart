@@ -26,21 +26,22 @@ class LoginPage extends StatelessWidget {
       if (response.statusCode == 200) {
         print('Login successful');
         print('Token: ${response.data['access_token']}');  // Example to store token if needed
-        return true;  // Login successful
+        return true;
       } else {
         print('Login failed with status code: ${response.statusCode}');
         print('Response data: ${response.data}');
-        return false;  // Login failed
+        return false;
       }
     } catch (e) {
       print('Error during login: $e');
-      return false;  // Error occurred
+      return false;
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      resizeToAvoidBottomInset: false, // Disable default behavior
       appBar: AppBar(
         backgroundColor: const Color.fromARGB(255, 87, 90, 73),
         title: const Text(
@@ -48,37 +49,30 @@ class LoginPage extends StatelessWidget {
           style: TextStyle(color: Colors.white),
         ),
       ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            const SizedBox(height: 100),
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 20),
-              child: Column(
-                children: [
-                  Text(
-                    'Welcome Back!',
-                    style: TextStyle(
-                      fontSize: 24,
-                      color: Colors.black,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  Text(
-                    'Login to access your account',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey,
-                    ),
-                  ),
-                ],
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              const SizedBox(height: 120),
+              const Text(
+                'Welcome Back!',
+                style: TextStyle(
+                  fontSize: 24,
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 30),
-              child: Form(
+              const Text(
+                'Login to access your account',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.grey,
+                ),
+              ),
+              const SizedBox(height: 40),
+              Form(
                 child: Column(
                   children: [
                     SizedBox(
@@ -114,7 +108,7 @@ class LoginPage extends StatelessWidget {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(right: 36),
+                      padding: const EdgeInsets.only(right: 20),
                       child: Align(
                         alignment: Alignment.centerRight,
                         child: TextButton(
@@ -165,7 +159,7 @@ class LoginPage extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 130),
+                    const SizedBox(height: 110), // Reduced height to make room for keyboard
                     const Text(
                       'Powered By:',
                       style: TextStyle(color: Colors.black, fontSize: 12),
@@ -178,11 +172,12 @@ class LoginPage extends StatelessWidget {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
+                    const SizedBox(height: 20), // Extra spacing at bottom
                   ],
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
