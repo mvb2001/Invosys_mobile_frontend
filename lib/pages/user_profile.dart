@@ -1,6 +1,8 @@
 import 'dart:io';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:http/http.dart' as http;
 
 class UserProfilePage extends StatefulWidget {
   const UserProfilePage({super.key});
@@ -11,29 +13,78 @@ class UserProfilePage extends StatefulWidget {
 
 class _UserProfilePageState extends State<UserProfilePage> {
   File? _imageFile;
+  String? _base64Image;
   bool _showChangeText = false;
 
-  // Function to pick image
+  // Function to pick an image and upload it
   Future<void> _pickImage(ImageSource source) async {
     final picker = ImagePicker();
     final pickedFile = await picker.pickImage(source: source);
 
     if (pickedFile != null) {
+      File imageFile = File(pickedFile.path);
+      List<int> imageBytes = await imageFile.readAsBytes();
+      String base64String = base64Encode(imageBytes);
+
       setState(() {
-        _imageFile = File(pickedFile.path);
-        _showChangeText = false; // Hide "Change" after successful upload
+        _imageFile = imageFile;
+        _base64Image = base64String;
+        _showChangeText = false;
       });
+
+      //print("Base64 Image String: $_base64Image"); // Debugging
+
+      // Upload the image to the backend
+      uploadImage(context);
     } else {
       setState(() {
-        _showChangeText = false; // Also hide "Change" if no image is picked
+        _showChangeText = false;
       });
+    }
+  }
+
+  // Function to upload image
+  Future<void> uploadImage(BuildContext context) async {
+    if (_base64Image == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No image selected!')),
+      );
+      return;
+    }
+
+    try {
+      var response = await http.post(
+        Uri.parse('http://10.0.2.2:8000/uploadProfilePicture/'),
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'picture': _base64Image,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Profile Picture Saved!')),
+        );
+      } else {
+        print("Base64 Image String: $_base64Image");
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to upload image!')),
+        );
+      }
+    } catch (e) {
+      print("Upload error: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error uploading image: $e')),
+      );
     }
   }
 
   // Function to show bottom sheet for selecting image source
   void _showImagePicker() {
     setState(() {
-      _showChangeText = true; // Show "Change" immediately when tapped
+      _showChangeText = true;
     });
 
     showModalBottomSheet(
@@ -67,7 +118,6 @@ class _UserProfilePageState extends State<UserProfilePage> {
         );
       },
     ).whenComplete(() {
-      // Always hide "Change" when the bottom sheet is dismissed
       setState(() {
         _showChangeText = false;
       });
@@ -92,10 +142,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
           children: [
             const Text(
               "Hello! Mithila",
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 20),
 
@@ -141,10 +188,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
                           child: const Center(
                             child: Text(
                               "Change",
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                              ),
+                              style: TextStyle(color: Colors.white, fontSize: 12),
                             ),
                           ),
                         ),
@@ -157,17 +201,11 @@ class _UserProfilePageState extends State<UserProfilePage> {
             const SizedBox(height: 10),
             const Text(
               "Mithila Wickramatunge",
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const Text(
               "Senior Supervisor",
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey,
-              ),
+              style: TextStyle(fontSize: 14, color: Colors.grey),
             ),
             const SizedBox(height: 20),
 
@@ -195,10 +233,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
                 ),
                 child: const Text(
                   "Edit",
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                  ),
+                  style: TextStyle(color: Colors.white, fontSize: 16),
                 ),
               ),
             ),

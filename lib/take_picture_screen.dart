@@ -147,7 +147,7 @@ class DisplayPictureScreen extends StatelessWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error uploading image: $e')),
       );
-    }
+  }
   }
 
   @override
