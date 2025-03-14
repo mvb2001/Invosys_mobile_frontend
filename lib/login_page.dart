@@ -8,12 +8,16 @@ class LoginPage extends StatelessWidget {
   final TextEditingController usernameController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
 
-  final Dio dio = Dio();  // Create Dio instance
+  final Dio dio = Dio()
+    ..options = BaseOptions(
+      connectTimeout: const Duration(seconds: 10), // Set connection timeout
+      receiveTimeout: const Duration(seconds: 10), // Set receive timeout
+    );
 
   Future<bool> _login() async {
     try {
       var response = await dio.post(
-        'http://10.0.2.2:8000/login',  // Corrected URL
+        'http://10.0.2.2:8000/login', // Replace with your server URL
         data: {
           'username': usernameController.text,
           'password': passwordController.text,
@@ -23,17 +27,29 @@ class LoginPage extends StatelessWidget {
           validateStatus: (status) => status! < 500,
         ),
       );
+
       if (response.statusCode == 200) {
         print('Login successful');
-        print('Token: ${response.data['access_token']}');  // Example to store token if needed
+        print('Token: ${response.data['access_token']}'); // Example to store token if needed
         return true;
       } else {
         print('Login failed with status code: ${response.statusCode}');
         print('Response data: ${response.data}');
         return false;
       }
+    } on DioException catch (e) {
+      // Handle Dio-specific errors
+      if (e.type == DioExceptionType.connectionTimeout) {
+        print('Connection timeout. Please check your network.');
+      } else if (e.type == DioExceptionType.receiveTimeout) {
+        print('Receive timeout. Server is taking too long to respond.');
+      } else {
+        print('Error during login: $e');
+      }
+      return false;
     } catch (e) {
-      print('Error during login: $e');
+      // Handle other errors
+      print('Unexpected error: $e');
       return false;
     }
   }

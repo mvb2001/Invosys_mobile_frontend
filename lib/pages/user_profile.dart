@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
+import 'edit_profile_page.dart';
 
 class UserProfilePage extends StatefulWidget {
   const UserProfilePage({super.key});
@@ -15,6 +16,13 @@ class _UserProfilePageState extends State<UserProfilePage> {
   File? _imageFile;
   String? _base64Image;
   bool _showChangeText = false;
+
+  // User details
+  String firstName = "Mithila";
+  String lastName = "Wickramatunge";
+  String age = "23";
+  String city = "Colombo";
+  String phoneNumber = "+94718657036";
 
   // Function to pick an image and upload it
   Future<void> _pickImage(ImageSource source) async {
@@ -31,8 +39,6 @@ class _UserProfilePageState extends State<UserProfilePage> {
         _base64Image = base64String;
         _showChangeText = false;
       });
-
-      //print("Base64 Image String: $_base64Image"); // Debugging
 
       // Upload the image to the backend
       uploadImage(context);
@@ -68,13 +74,11 @@ class _UserProfilePageState extends State<UserProfilePage> {
           const SnackBar(content: Text('Profile Picture Saved!')),
         );
       } else {
-        print("Base64 Image String: $_base64Image");
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Failed to upload image!')),
         );
       }
     } catch (e) {
-      print("Upload error: $e");
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error uploading image: $e')),
       );
@@ -89,9 +93,6 @@ class _UserProfilePageState extends State<UserProfilePage> {
 
     showModalBottomSheet(
       context: context,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-      ),
       builder: (context) {
         return Container(
           padding: const EdgeInsets.all(20),
@@ -140,8 +141,8 @@ class _UserProfilePageState extends State<UserProfilePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            const Text(
-              "Hello! Mithila",
+            Text(
+              "Hello! $firstName",
               style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 20),
@@ -199,9 +200,9 @@ class _UserProfilePageState extends State<UserProfilePage> {
             ),
 
             const SizedBox(height: 10),
-            const Text(
-              "Mithila Wickramatunge",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            Text(
+              "$firstName $lastName",
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const Text(
               "Senior Supervisor",
@@ -211,10 +212,10 @@ class _UserProfilePageState extends State<UserProfilePage> {
 
             // Profile Information
             _buildProfileInfoRow("Joined", "June 16th, 2022"),
-            _buildProfileInfoRow("City", "Colombo"),
+            _buildProfileInfoRow("City", city),
             _buildProfileInfoRow("Country", "Sri Lanka"),
-            _buildProfileInfoRow("Age", "23"),
-            _buildProfileInfoRow("Phone", "+94718657036"),
+            _buildProfileInfoRow("Age", age),
+            _buildProfileInfoRow("Phone", phoneNumber),
             const Spacer(),
 
             // Edit Button
@@ -222,8 +223,31 @@ class _UserProfilePageState extends State<UserProfilePage> {
               width: 120,
               height: 45,
               child: ElevatedButton(
-                onPressed: () {
-                  // Handle edit button tap
+                onPressed: () async {
+                  // Navigate to EditProfilePage and wait for the result
+                  final updatedData = await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => EditProfilePage(
+                        firstName: firstName,
+                        lastName: lastName,
+                        age: age,
+                        city: city,
+                        phoneNumber: phoneNumber,
+                      ),
+                    ),
+                  );
+
+                  // Update the user details if data is returned
+                  if (updatedData != null) {
+                    setState(() {
+                      firstName = updatedData['firstName'];
+                      lastName = updatedData['lastName'];
+                      age = updatedData['age'];
+                      city = updatedData['city'];
+                      phoneNumber = updatedData['phoneNumber'];
+                    });
+                  }
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF738678),
