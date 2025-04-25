@@ -47,7 +47,7 @@ class _FileUploadScreenState extends State<FileUploadScreen> {
       print("Base64 File: $base64File"); // Print the Base64 string
 
       var response = await http.post(
-        Uri.parse('http://10.0.2.2:8000/uploadFile/'),
+        Uri.parse('https://7422-203-115-2-70.ngrok-free.app/uploadFile/'),
         headers: {
           'Content-Type': 'application/json',
         },

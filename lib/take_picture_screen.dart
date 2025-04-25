@@ -123,7 +123,7 @@ class DisplayPictureScreen extends StatelessWidget {
 
       // Send the Base64 string to your API
       var response =
-          await http.post(Uri.parse('http://10.0.2.2:8000/uploadImage/'),
+          await http.post(Uri.parse('https://7422-203-115-2-70.ngrok-free.app/uploadImage/'),
               headers: {
                 'Content-Type': 'application/json', // Set the correct header
               },

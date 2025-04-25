@@ -17,7 +17,7 @@ class LoginPage extends StatelessWidget {
   Future<bool> _login() async {
     try {
       var response = await dio.post(
-        'http://10.0.2.2:8000/login', // Replace with your server URL
+        'https://7422-203-115-2-70.ngrok-free.app/login', // Replace with your server URL
         data: {
           'username': usernameController.text,
           'password': passwordController.text,
@@ -175,7 +175,7 @@ class LoginPage extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 110), // Reduced height to make room for keyboard
+                    const SizedBox(height: 170), // Reduced height to make room for keyboard
                     const Text(
                       'Powered By:',
                       style: TextStyle(color: Colors.black, fontSize: 12),

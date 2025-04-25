@@ -25,7 +25,7 @@ class LogoutPageState extends State<LogoutPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             // Add vertical spacing at the top (outside the card)
-            const SizedBox(height: 100),
+            const SizedBox(height: 50),
 
             // Card container
             Container(
