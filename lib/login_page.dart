@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_frontend/file_upload_page.dart';
 import 'package:dio/dio.dart';
+import 'package:mobile_frontend/constants.dart';
 
 class LoginPage extends StatelessWidget {
   LoginPage({super.key});
 
   final TextEditingController usernameController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
+  final loginUrl = "$baseUrl/login";
 
   final Dio dio = Dio()
     ..options = BaseOptions(
@@ -17,7 +19,7 @@ class LoginPage extends StatelessWidget {
   Future<bool> _login() async {
     try {
       var response = await dio.post(
-        'https://7422-203-115-2-70.ngrok-free.app/login', // Replace with your server URL
+        loginUrl, // Replace with your server URL
         data: {
           'username': usernameController.text,
           'password': passwordController.text,

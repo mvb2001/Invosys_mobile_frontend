@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:camera/camera.dart';
+import 'package:image_picker/image_picker.dart';
+import 'dart:convert';
+import 'dart:io';
+import 'package:http/http.dart' as http;
 import 'package:dotted_border/dotted_border.dart';
-import './../take_picture_screen.dart';
+import 'package:mobile_frontend/constants.dart';
 import './../file_upload_screen_page.dart';
 
 class UploadPage extends StatefulWidget {
@@ -12,81 +15,121 @@ class UploadPage extends StatefulWidget {
 }
 
 class _UploadPageState extends State<UploadPage> {
+  File? _imageFile;
+  String? _base64Image;
+
+  Future<void> _pickImage(ImageSource source) async {
+    final picker = ImagePicker();
+    final pickedFile = await picker.pickImage(source: source);
+
+    if (pickedFile != null) {
+      final imageFile = File(pickedFile.path);
+      final imageBytes = await imageFile.readAsBytes();
+      final base64String = base64Encode(imageBytes);
+
+      setState(() {
+        _imageFile = imageFile;
+        _base64Image = base64String;
+      });
+
+      await uploadImage();
+    }
+  }
+
+  Future<void> uploadImage() async {
+    if (_base64Image == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No image selected!')),
+      );
+      return;
+    }
+
+    final uploadUrl = "$baseUrl/uploadImage/";
+
+    try {
+      final response = await http.post(
+        Uri.parse(uploadUrl),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'imgFile': _base64Image, // This key must match your backend model
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Image uploaded successfully!')),
+        );
+      } else {
+        print("Server responded with ${response.statusCode}: ${response.body}");
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Upload failed:')),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error uploading image: $e')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: const Color.fromARGB(255, 87, 90, 73),
-        title: const Text(
-          'File Upload',
-          style: TextStyle(color: Colors.white),
-        ),
+        title: const Text('File Upload', style: TextStyle(color: Colors.white)),
       ),
       body: Center(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text(
-              'Upload your file',
-              style: TextStyle(
-                fontSize: 24,
-                color: Colors.black,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const Text(
-              'You can upload an existing file or a new Image',
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.grey,
-              ),
-            ),
-            const SizedBox(height: 50),
-
-            GestureDetector(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => FileUploadScreen()),
-                );
-              },
-              child: DottedBorder(
-                color: Colors.grey,
-                dashPattern: [8, 4],
-                strokeWidth: 1,
-                borderType: BorderType.RRect,
-                radius: const Radius.circular(10),
-                child: Container(
-                  padding: const EdgeInsets.all(40),
-                  decoration: BoxDecoration(
-                    color: const Color.fromARGB(255, 244, 244, 244),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Column(
-                    children: [
-                      Image.asset(
-                        'assets/images/file_upload_icon.png',
-                        width: 50,
-                        height: 50,
-                      ),
-                      const SizedBox(height: 10),
-                      const Text(
-                        'Upload new File',
-                        style: TextStyle(fontSize: 16, color: Colors.black),
-                      ),
-                    ],
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Text('Upload your file',
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+              const Text('You can upload an existing file or a new Image',
+                  style: TextStyle(fontSize: 12, color: Colors.grey)),
+              const SizedBox(height: 40),
+              GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => FileUploadScreen()),
+                  );
+                },
+                child: DottedBorder(
+                  color: Colors.grey,
+                  dashPattern: [8, 4],
+                  strokeWidth: 1,
+                  borderType: BorderType.RRect,
+                  radius: const Radius.circular(10),
+                  child: Container(
+                    padding: const EdgeInsets.all(30),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF4F4F4),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Column(
+                      children: [
+                        Image.asset('assets/images/file_upload_icon.png',
+                            width: 50, height: 50),
+                        const SizedBox(height: 10),
+                        const Text('Upload new File',
+                            style: TextStyle(fontSize: 16)),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 10),
-            const Text('Or', style: TextStyle(fontSize: 16, color: Colors.grey)),
-            const SizedBox(height: 10),
-            SizedBox(
-              width: 200,
-              height: 50,
-              child: ElevatedButton.icon(
+              const SizedBox(height: 10),
+              const Text('Or',
+                  style: TextStyle(fontSize: 16, color: Colors.grey)),
+              const SizedBox(height: 10),
+              ElevatedButton.icon(
+                onPressed: () => _pickImage(ImageSource.camera),
+                icon: const Icon(Icons.camera_alt, color: Colors.white),
+                label: const Text('Camera',
+                    style: TextStyle(color: Colors.white)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.grey.shade700,
                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
@@ -94,24 +137,9 @@ class _UploadPageState extends State<UploadPage> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-                onPressed: () async {
-                  final cameras = await availableCameras();
-                  if (cameras.isNotEmpty) {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => TakePictureScreen(camera: cameras.first),
-                      ),
-                    );
-                  } else {
-                    print("No cameras available");
-                  }
-                },
-                icon: const Icon(Icons.camera_alt, size: 20, color: Colors.white),
-                label: const Text('Camera', style: TextStyle(color: Colors.white, fontSize: 16)),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

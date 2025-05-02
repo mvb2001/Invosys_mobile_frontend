@@ -3,6 +3,8 @@ import 'package:image_picker/image_picker.dart';
 import 'dart:io';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:mobile_frontend/constants.dart';
+import 'package:mobile_frontend/constants.dart';
 
 class ImageUploadScreen extends StatefulWidget {
   @override
@@ -11,15 +13,68 @@ class ImageUploadScreen extends StatefulWidget {
 
 class _ImageUploadScreenState extends State<ImageUploadScreen> {
   File? _image;
+  File? _imageFile;
+  String? _base64Image;
+  bool _showChangeText = false;
+
 
   Future<void> _pickImage(ImageSource source) async {
     final picker = ImagePicker();
     final pickedFile = await picker.pickImage(source: source);
 
     if (pickedFile != null) {
+      File imageFile = File(pickedFile.path);
+      List<int> imageBytes = await imageFile.readAsBytes();
+      String base64String = base64Encode(imageBytes);
+
       setState(() {
-        _image = File(pickedFile.path);
+        _imageFile = imageFile;
+        _base64Image = base64String;
+        _showChangeText = false;
       });
+
+      // Upload the image to the backend
+      uploadImage(context);
+    } else {
+      setState(() {
+        _showChangeText = false;
+      });
+    }
+  }
+
+  Future<void> uploadImage(BuildContext context) async {
+    final uploadUrl = "$baseUrl/uploadProfilePicture/"; // Replace with your server URL
+    if (_base64Image == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No image selected!')),
+      );
+      return;
+    }
+
+    try {
+      var response = await http.post(
+        Uri.parse(uploadUrl),
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'picture': _base64Image,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Profile Picture Saved!')),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to upload image!')),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error uploading image: $e')),
+      );
     }
   }
 
@@ -67,10 +122,11 @@ class _ImageUploadScreenState extends State<ImageUploadScreen> {
     // Convert the image to a base64 string
     final bytes = await _image!.readAsBytes();
     final base64Image = base64Encode(bytes);
+    final uploadUrl = "$baseUrl/uploadImage/"; // Replace with your server URL
 
     // Upload the image to MongoDB (via a backend API)
     final response = await http.post(
-      Uri.parse('https://your-backend-api.com/upload'),
+      Uri.parse(uploadUrl),
       body: {
         'image': base64Image,
       },

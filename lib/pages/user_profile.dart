@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
 import 'edit_profile_page.dart';
+import 'package:mobile_frontend/constants.dart';
 
 class UserProfilePage extends StatefulWidget {
   const UserProfilePage({super.key});
@@ -41,7 +42,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
       });
 
       // Upload the image to the backend
-      uploadImage(context);
+      updateProfilePicture(context);
     } else {
       setState(() {
         _showChangeText = false;
@@ -50,7 +51,8 @@ class _UserProfilePageState extends State<UserProfilePage> {
   }
 
   // Function to upload image
-  Future<void> uploadImage(BuildContext context) async {
+  Future<void> updateProfilePicture(BuildContext context) async {
+    final uploadUrl = "$base64Url/updateProfilePicture"; // Replace with your server URL
     if (_base64Image == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('No image selected!')),
@@ -60,7 +62,9 @@ class _UserProfilePageState extends State<UserProfilePage> {
 
     try {
       var response = await http.post(
-        Uri.parse('https://7422-203-115-2-70.ngrok-free.app/uploadProfilePicture/'),
+        Uri.parse(
+            uploadUrl,
+        ),
         headers: {
           'Content-Type': 'application/json',
         },
@@ -160,7 +164,8 @@ class _UserProfilePageState extends State<UserProfilePage> {
                         radius: 40,
                         backgroundImage: _imageFile != null
                             ? FileImage(_imageFile!) as ImageProvider
-                            : const AssetImage('assets/images/profile_avatar.png'),
+                            : const AssetImage(
+                                'assets/images/profile_avatar.png'),
                       ),
 
                       // Online Indicator (Green Dot)
@@ -189,7 +194,8 @@ class _UserProfilePageState extends State<UserProfilePage> {
                           child: const Center(
                             child: Text(
                               "Change",
-                              style: TextStyle(color: Colors.white, fontSize: 12),
+                              style:
+                                  TextStyle(color: Colors.white, fontSize: 12),
                             ),
                           ),
                         ),

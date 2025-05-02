@@ -3,6 +3,7 @@ import 'package:file_picker/file_picker.dart';
 import 'dart:convert'; // For Base64 encoding
 import 'dart:io'; // For File operations
 import 'package:http/http.dart' as http; // For HTTP requests
+import 'package:mobile_frontend/constants.dart';
 
 class FileUploadScreen extends StatefulWidget {
   @override
@@ -44,10 +45,12 @@ class _FileUploadScreenState extends State<FileUploadScreen> {
       }
 
       String base64File = await fileToBase64(_filePath!);
+      final uploadUrl = "$baseUrl/uploadFile/"; // Replace with your server URL
+
       print("Base64 File: $base64File"); // Print the Base64 string
 
       var response = await http.post(
-        Uri.parse('https://7422-203-115-2-70.ngrok-free.app/uploadFile/'),
+        Uri.parse(uploadUrl),
         headers: {
           'Content-Type': 'application/json',
         },
