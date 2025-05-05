@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:mobile_frontend/file_upload_page.dart';
+import 'package:mobile_frontend/bottom_nav_bar.dart';
 import 'package:dio/dio.dart';
 import 'package:mobile_frontend/constants.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  final bool showLogoutMessage;
+
+  const LoginPage({super.key, this.showLogoutMessage = false});
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -22,6 +25,24 @@ class _LoginPageState extends State<LoginPage> {
       receiveTimeout: const Duration(seconds: 10),
     );
 
+  @override
+  void initState() {
+    super.initState();
+
+    // Show logout success message if requested
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (widget.showLogoutMessage) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('You\'ve been logged out successfully!'),
+            duration: Duration(seconds: 2),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    });
+  }
+
   Future<bool> _login() async {
     try {
       var response = await dio.post(
@@ -37,8 +58,13 @@ class _LoginPageState extends State<LoginPage> {
       );
 
       if (response.statusCode == 200) {
+        final accessToken = response.data['access_token'];
+
+        // Store token
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('access_token', accessToken);
+
         print('Login successful');
-        print('Token: ${response.data['access_token']}');
         return true;
       } else {
         print('Login failed with status code: ${response.statusCode}');
@@ -171,7 +197,7 @@ class _LoginPageState extends State<LoginPage> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => const FileUploadPage(),
+                                builder: (context) => const BottomNavBar(),
                               ),
                             );
                           } else {
@@ -194,7 +220,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 170),
+                    const SizedBox(height: 140),
                     const Text(
                       'Powered By:',
                       style: TextStyle(color: Colors.black, fontSize: 12),

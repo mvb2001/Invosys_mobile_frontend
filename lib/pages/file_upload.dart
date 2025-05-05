@@ -64,17 +64,22 @@ class _UploadPageState extends State<UploadPage> {
 
       if (response.statusCode == 200) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Image uploaded successfully!')),
+          const SnackBar(
+          content: Text('Image uploaded successfully!'),
+          backgroundColor: Colors.green,),
+          
         );
       } else {
         print("Server responded with ${response.statusCode}: ${response.body}");
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Upload failed')),
+          const SnackBar(content: Text('Upload failed'),
+          backgroundColor: Colors.red,),
         );
       }
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error uploading image: $e')),
+        SnackBar(content: Text('Error uploading image: $e'),
+          backgroundColor: Colors.red,),
       );
     }
   }
@@ -123,28 +128,32 @@ class _UploadPageState extends State<UploadPage> {
                     child: Column(
                       children: [
                         Image.asset('assets/images/file_upload_icon.png',
-                            width: 60, height: 60),
+                            width: 40, height: 40, color: Colors.grey),
                         const SizedBox(height: 12),
                         const Text('Upload new File',
-                            style: TextStyle(fontSize: 18)),
+                            style: TextStyle(fontSize: 18, fontFamily: 'nunito', color: Colors.grey)),
                       ],
                     ),
                   ),
                 ),
               ),
               const SizedBox(height: 20),
-              const Text('Or', style: TextStyle(fontSize: 18, color: Colors.grey)),
+              const Text('Or',
+                  style: TextStyle(fontSize: 18, color: Colors.grey)),
               const SizedBox(height: 20),
               ElevatedButton.icon(
-                onPressed: _isLoading ? null : () => _pickImage(ImageSource.camera),
-                icon: const Icon(Icons.camera_alt, color: Colors.white, size: 20),
+                onPressed:
+                    _isLoading ? null : () => _pickImage(ImageSource.camera),
+                icon:
+                    const Icon(Icons.camera_alt, color: Colors.white, size: 20),
                 label: const Text(
                   'Camera',
                   style: TextStyle(color: Colors.white, fontSize: 16),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.grey.shade700,
-                  padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 12),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 40, vertical: 12),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import './../login_page.dart';
 
 class LogoutPage extends StatefulWidget {
@@ -10,6 +11,20 @@ class LogoutPage extends StatefulWidget {
 }
 
 class LogoutPageState extends State<LogoutPage> {
+
+  Future<void> _logout() async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.remove('access_token');
+
+  Navigator.pushReplacement(
+    context,
+    MaterialPageRoute(
+      builder: (_) => const LoginPage(showLogoutMessage: true),
+    ),
+  );
+}
+
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -24,10 +39,7 @@ class LogoutPageState extends State<LogoutPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Add vertical spacing at the top (outside the card)
             const SizedBox(height: 50),
-
-            // Card container
             Container(
               padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
               decoration: BoxDecoration(
@@ -38,7 +50,6 @@ class LogoutPageState extends State<LogoutPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Circle icon background
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
@@ -52,8 +63,6 @@ class LogoutPageState extends State<LogoutPage> {
                     ),
                   ),
                   const SizedBox(height: 16),
-
-                  // Logout Text
                   const Text(
                     'Logout',
                     style: TextStyle(
@@ -61,10 +70,7 @@ class LogoutPageState extends State<LogoutPage> {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-
                   const SizedBox(height: 8),
-
-                  // Description
                   const Text(
                     'Are you sure you want to logout?',
                     style: TextStyle(
@@ -73,10 +79,7 @@ class LogoutPageState extends State<LogoutPage> {
                     ),
                     textAlign: TextAlign.center,
                   ),
-
                   const SizedBox(height: 16),
-
-                  // Logout Button
                   SizedBox(
                     width: 200,
                     height: 50,
@@ -88,20 +91,12 @@ class LogoutPageState extends State<LogoutPage> {
                         ),
                         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                       ),
-                      onPressed: () {
-                        Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) =>  LoginPage(),
-                              ),
-                            );
-                      },
+                      onPressed: _logout,
                       child: const Text(
                         'Logout',
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 16,
-                          
                           fontWeight: FontWeight.bold,
                         ),
                       ),

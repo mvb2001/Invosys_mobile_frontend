@@ -165,7 +165,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
                         backgroundImage: _imageFile != null
                             ? FileImage(_imageFile!) as ImageProvider
                             : const AssetImage(
-                                'assets/images/profile_avatar.png'),
+                                'assets/images/f207b918-a294-48ab-8ed8-5907199571c3.jpg'),
                       ),
 
                       // Online Indicator (Green Dot)
