@@ -52,7 +52,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
 
   // Function to upload image
   Future<void> updateProfilePicture(BuildContext context) async {
-    final uploadUrl = "$base64Url/updateProfilePicture"; // Replace with your server URL
+    final uploadUrl = "$baseUrl/updateProfilePicture"; // Replace with your server URL
     if (_base64Image == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('No image selected!')),
