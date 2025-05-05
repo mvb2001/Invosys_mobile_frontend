@@ -14,28 +14,32 @@ class FileUploadPage extends StatefulWidget {
 }
 
 class _FileUploadPageState extends State<FileUploadPage> {
-  int _selectedIndex = 2; // Default to "Upload" tab
+  int _selectedIndex = 2;
 
   final List<Widget> _pages = [
     const UserProfilePage(),
     const AlertsPage(),
     const UploadPage(),
     const SettingsPage(),
-    const LogoutPage(),  // Treat LogoutPage like a normal page
+    const LogoutPage(),
   ];
 
   void _onItemTapped(int index) {
     setState(() {
-      _selectedIndex = index;  // No navigation - just switch page
+      _selectedIndex = index;
     });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: _pages,
+      body: MediaQuery(
+        // Slightly increase global text scale
+        data: MediaQuery.of(context).copyWith(textScaleFactor: 1.1),
+        child: IndexedStack(
+          index: _selectedIndex,
+          children: _pages,
+        ),
       ),
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
@@ -43,6 +47,9 @@ class _FileUploadPageState extends State<FileUploadPage> {
         unselectedItemColor: const Color.fromARGB(255, 162, 161, 161),
         currentIndex: _selectedIndex,
         onTap: _onItemTapped,
+        selectedFontSize: 15, // Increased
+        unselectedFontSize: 13, // Increased
+        iconSize: 28, // Increased from default 24
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Iconsax.user),

@@ -3,23 +3,29 @@ import 'package:mobile_frontend/file_upload_page.dart';
 import 'package:dio/dio.dart';
 import 'package:mobile_frontend/constants.dart';
 
-class LoginPage extends StatelessWidget {
-  LoginPage({super.key});
+class LoginPage extends StatefulWidget {
+  const LoginPage({super.key});
 
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
   final TextEditingController usernameController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
   final loginUrl = "$baseUrl/login";
+  bool _obscurePassword = true;
 
   final Dio dio = Dio()
     ..options = BaseOptions(
-      connectTimeout: const Duration(seconds: 10), // Set connection timeout
-      receiveTimeout: const Duration(seconds: 10), // Set receive timeout
+      connectTimeout: const Duration(seconds: 10),
+      receiveTimeout: const Duration(seconds: 10),
     );
 
   Future<bool> _login() async {
     try {
       var response = await dio.post(
-        loginUrl, // Replace with your server URL
+        loginUrl,
         data: {
           'username': usernameController.text,
           'password': passwordController.text,
@@ -32,7 +38,7 @@ class LoginPage extends StatelessWidget {
 
       if (response.statusCode == 200) {
         print('Login successful');
-        print('Token: ${response.data['access_token']}'); // Example to store token if needed
+        print('Token: ${response.data['access_token']}');
         return true;
       } else {
         print('Login failed with status code: ${response.statusCode}');
@@ -40,7 +46,6 @@ class LoginPage extends StatelessWidget {
         return false;
       }
     } on DioException catch (e) {
-      // Handle Dio-specific errors
       if (e.type == DioExceptionType.connectionTimeout) {
         print('Connection timeout. Please check your network.');
       } else if (e.type == DioExceptionType.receiveTimeout) {
@@ -50,7 +55,6 @@ class LoginPage extends StatelessWidget {
       }
       return false;
     } catch (e) {
-      // Handle other errors
       print('Unexpected error: $e');
       return false;
     }
@@ -59,7 +63,7 @@ class LoginPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      resizeToAvoidBottomInset: false, // Disable default behavior
+      resizeToAvoidBottomInset: false,
       appBar: AppBar(
         backgroundColor: const Color.fromARGB(255, 87, 90, 73),
         title: const Text(
@@ -114,11 +118,24 @@ class LoginPage extends StatelessWidget {
                       child: TextFormField(
                         controller: passwordController,
                         keyboardType: TextInputType.visiblePassword,
-                        obscureText: true,
+                        obscureText: _obscurePassword,
                         decoration: InputDecoration(
                           labelText: 'Password',
                           hintText: 'Enter your password',
                           prefixIcon: const Icon(Icons.lock),
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              _obscurePassword
+                                  ? Icons.visibility
+                                  : Icons.visibility_off,
+                              color: Colors.grey,
+                            ),
+                            onPressed: () {
+                              setState(() {
+                                _obscurePassword = !_obscurePassword;
+                              });
+                            },
+                          ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
@@ -177,7 +194,7 @@ class LoginPage extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 170), // Reduced height to make room for keyboard
+                    const SizedBox(height: 170),
                     const Text(
                       'Powered By:',
                       style: TextStyle(color: Colors.black, fontSize: 12),
@@ -190,7 +207,7 @@ class LoginPage extends StatelessWidget {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(height: 20), // Extra spacing at bottom
+                    const SizedBox(height: 20),
                   ],
                 ),
               ),

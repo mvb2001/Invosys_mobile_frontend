@@ -17,12 +17,17 @@ class UploadPage extends StatefulWidget {
 class _UploadPageState extends State<UploadPage> {
   File? _imageFile;
   String? _base64Image;
+  bool _isLoading = false;
 
   Future<void> _pickImage(ImageSource source) async {
     final picker = ImagePicker();
     final pickedFile = await picker.pickImage(source: source);
 
     if (pickedFile != null) {
+      setState(() {
+        _isLoading = true;
+      });
+
       final imageFile = File(pickedFile.path);
       final imageBytes = await imageFile.readAsBytes();
       final base64String = base64Encode(imageBytes);
@@ -33,6 +38,10 @@ class _UploadPageState extends State<UploadPage> {
       });
 
       await uploadImage();
+
+      setState(() {
+        _isLoading = false;
+      });
     }
   }
 
@@ -50,9 +59,7 @@ class _UploadPageState extends State<UploadPage> {
       final response = await http.post(
         Uri.parse(uploadUrl),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'imgFile': _base64Image, // This key must match your backend model
-        }),
+        body: jsonEncode({'imgFile': _base64Image}),
       );
 
       if (response.statusCode == 200) {
@@ -62,7 +69,7 @@ class _UploadPageState extends State<UploadPage> {
       } else {
         print("Server responded with ${response.statusCode}: ${response.body}");
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Upload failed:')),
+          const SnackBar(content: Text('Upload failed')),
         );
       }
     } catch (e) {
@@ -85,10 +92,14 @@ class _UploadPageState extends State<UploadPage> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Text('Upload your file',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-              const Text('You can upload an existing file or a new Image',
-                  style: TextStyle(fontSize: 12, color: Colors.grey)),
+              const Text(
+                'Upload your file',
+                style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+              ),
+              const Text(
+                'You can upload an existing file or a new Image',
+                style: TextStyle(fontSize: 12, color: Colors.grey),
+              ),
               const SizedBox(height: 40),
               GestureDetector(
                 onTap: () {
@@ -112,32 +123,47 @@ class _UploadPageState extends State<UploadPage> {
                     child: Column(
                       children: [
                         Image.asset('assets/images/file_upload_icon.png',
-                            width: 50, height: 50),
-                        const SizedBox(height: 10),
+                            width: 60, height: 60),
+                        const SizedBox(height: 12),
                         const Text('Upload new File',
-                            style: TextStyle(fontSize: 16)),
+                            style: TextStyle(fontSize: 18)),
                       ],
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
-              const Text('Or',
-                  style: TextStyle(fontSize: 16, color: Colors.grey)),
-              const SizedBox(height: 10),
+              const SizedBox(height: 20),
+              const Text('Or', style: TextStyle(fontSize: 18, color: Colors.grey)),
+              const SizedBox(height: 20),
               ElevatedButton.icon(
-                onPressed: () => _pickImage(ImageSource.camera),
-                icon: const Icon(Icons.camera_alt, color: Colors.white),
-                label: const Text('Camera',
-                    style: TextStyle(color: Colors.white)),
+                onPressed: _isLoading ? null : () => _pickImage(ImageSource.camera),
+                icon: const Icon(Icons.camera_alt, color: Colors.white, size: 20),
+                label: const Text(
+                  'Camera',
+                  style: TextStyle(color: Colors.white, fontSize: 16),
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.grey.shade700,
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 12),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
               ),
+              if (_isLoading)
+                const Padding(
+                  padding: EdgeInsets.only(top: 25),
+                  child: Column(
+                    children: [
+                      CircularProgressIndicator(),
+                      SizedBox(height: 10),
+                      Text(
+                        'Image is uploading...',
+                        style: TextStyle(fontSize: 16, color: Colors.grey),
+                      ),
+                    ],
+                  ),
+                ),
             ],
           ),
         ),
