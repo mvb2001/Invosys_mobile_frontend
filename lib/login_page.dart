@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:mobile_frontend/bottom_nav_bar.dart';
-import 'package:dio/dio.dart';
-import 'package:mobile_frontend/constants.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mobile_frontend/bottom_nav_bar.dart'; // Custom Bottom Navigation Bar
+import 'package:dio/dio.dart'; // HTTP client for API calls
+import 'package:mobile_frontend/constants.dart'; // Your constants file (likely contains baseUrl)
+import 'package:shared_preferences/shared_preferences.dart'; // For storing user data like tokens
 
+// LoginPage widget (Stateful because UI updates on login state)
 class LoginPage extends StatefulWidget {
   final bool showLogoutMessage;
 
+  // Constructor, allows optional display of logout message
   const LoginPage({super.key, this.showLogoutMessage = false});
 
   @override
@@ -14,22 +16,28 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
+  // Controllers for text input fields
   final TextEditingController usernameController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
+
+  // Login API endpoint
   final loginUrl = "$baseUrl/login";
+
+  // Flag to toggle password visibility
   bool _obscurePassword = true;
 
+  // Dio instance for making HTTP requests
   final Dio dio = Dio()
     ..options = BaseOptions(
-      connectTimeout: const Duration(seconds: 10),
-      receiveTimeout: const Duration(seconds: 10),
+      connectTimeout: const Duration(seconds: 10), // Timeout for connection
+      receiveTimeout: const Duration(seconds: 10), // Timeout for receiving data
     );
 
   @override
   void initState() {
     super.initState();
 
-    // Show logout success message if requested
+    // Show a message if the user has logged out (only after UI is built)
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (widget.showLogoutMessage) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -43,8 +51,10 @@ class _LoginPageState extends State<LoginPage> {
     });
   }
 
+  // Method to handle login logic
   Future<bool> _login() async {
     try {
+      // Sending POST request with username and password
       var response = await dio.post(
         loginUrl,
         data: {
@@ -53,25 +63,28 @@ class _LoginPageState extends State<LoginPage> {
         },
         options: Options(
           contentType: Headers.formUrlEncodedContentType,
-          validateStatus: (status) => status! < 500,
+          validateStatus: (status) => status! < 500, // Accepts all 2xx-4xx
         ),
       );
 
+      // If successful login
       if (response.statusCode == 200) {
         final accessToken = response.data['access_token'];
 
-        // Store token
+        // Store token locally using SharedPreferences
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('access_token', accessToken);
 
         print('Login successful');
         return true;
       } else {
+        // Login failed
         print('Login failed with status code: ${response.statusCode}');
         print('Response data: ${response.data}');
         return false;
       }
     } on DioException catch (e) {
+      // Handling Dio-specific exceptions
       if (e.type == DioExceptionType.connectionTimeout) {
         print('Connection timeout. Please check your network.');
       } else if (e.type == DioExceptionType.receiveTimeout) {
@@ -81,6 +94,7 @@ class _LoginPageState extends State<LoginPage> {
       }
       return false;
     } catch (e) {
+      // Fallback for any unexpected errors
       print('Unexpected error: $e');
       return false;
     }
@@ -89,7 +103,8 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      resizeToAvoidBottomInset: false,
+      resizeToAvoidBottomInset:
+          false, // Prevent UI from resizing when keyboard appears
       appBar: AppBar(
         backgroundColor: const Color.fromARGB(255, 87, 90, 73),
         title: const Text(
@@ -103,7 +118,7 @@ class _LoginPageState extends State<LoginPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              const SizedBox(height: 120),
+              const SizedBox(height: 140), // Spacer
               const Text(
                 'Welcome Back!',
                 style: TextStyle(
@@ -120,9 +135,12 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ),
               const SizedBox(height: 40),
+
+              // Login Form
               Form(
                 child: Column(
                   children: [
+                    // Username Field
                     SizedBox(
                       width: 300,
                       child: TextFormField(
@@ -139,12 +157,14 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ),
                     const SizedBox(height: 20),
+
+                    // Password Field
                     SizedBox(
                       width: 300,
                       child: TextFormField(
                         controller: passwordController,
                         keyboardType: TextInputType.visiblePassword,
-                        obscureText: _obscurePassword,
+                        obscureText: _obscurePassword, // Hides password
                         decoration: InputDecoration(
                           labelText: 'Password',
                           hintText: 'Enter your password',
@@ -157,6 +177,7 @@ class _LoginPageState extends State<LoginPage> {
                               color: Colors.grey,
                             ),
                             onPressed: () {
+                              // Toggle password visibility
                               setState(() {
                                 _obscurePassword = !_obscurePassword;
                               });
@@ -168,6 +189,8 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ),
                     ),
+
+                    // "Forgot Password?" link
                     Padding(
                       padding: const EdgeInsets.only(right: 20),
                       child: Align(
@@ -187,6 +210,8 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ),
                     ),
+
+                    // Login Button
                     SizedBox(
                       width: 200,
                       height: 50,
@@ -194,6 +219,7 @@ class _LoginPageState extends State<LoginPage> {
                         onPressed: () async {
                           bool loginSuccess = await _login();
                           if (loginSuccess) {
+                            // Navigate to BottomNavBar screen on success
                             Navigator.push(
                               context,
                               MaterialPageRoute(
@@ -201,15 +227,18 @@ class _LoginPageState extends State<LoginPage> {
                               ),
                             );
                           } else {
+                            // Show error message if login fails
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content: Text('Login failed. Please check your credentials.'),
+                                content: Text(
+                                    'Login failed. Please check your credentials.'),
                               ),
                             );
                           }
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color.fromARGB(255, 58, 60, 49),
+                          backgroundColor:
+                              const Color.fromARGB(255, 58, 60, 49),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
@@ -220,7 +249,10 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 140),
+
+                    const SizedBox(height: 140), // Spacer
+
+                    // Footer
                     const Text(
                       'Powered By:',
                       style: TextStyle(color: Colors.black, fontSize: 12),

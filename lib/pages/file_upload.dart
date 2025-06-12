@@ -84,6 +84,8 @@ class _UploadPageState extends State<UploadPage> {
     }
   }
 
+  // ... (previous code remains the same until the build method)
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -106,33 +108,39 @@ class _UploadPageState extends State<UploadPage> {
                 style: TextStyle(fontSize: 12, color: Colors.grey),
               ),
               const SizedBox(height: 40),
-              GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => FileUploadScreen()),
-                  );
-                },
-                child: DottedBorder(
-                  color: Colors.grey,
-                  dashPattern: [8, 4],
-                  strokeWidth: 1,
-                  borderType: BorderType.RRect,
-                  radius: const Radius.circular(10),
-                  child: Container(
-                    padding: const EdgeInsets.all(30),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF4F4F4),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Column(
-                      children: [
-                        Image.asset('assets/images/file_upload_icon.png',
-                            width: 40, height: 40, color: Colors.grey),
-                        const SizedBox(height: 12),
-                        const Text('Upload new File',
-                            style: TextStyle(fontSize: 18, fontFamily: 'nunito', color: Colors.grey)),
-                      ],
+              IgnorePointer(
+                ignoring: _isLoading,
+                child: Opacity(
+                  opacity: _isLoading ? 0.5 : 1.0,
+                  child: GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => FileUploadScreen()),
+                      );
+                    },
+                    child: DottedBorder(
+                      color: Colors.grey,
+                      dashPattern: [8, 4],
+                      strokeWidth: 1,
+                      borderType: BorderType.RRect,
+                      radius: const Radius.circular(10),
+                      child: Container(
+                        padding: const EdgeInsets.all(30),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF4F4F4),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Column(
+                          children: [
+                            Image.asset('assets/images/file_upload_icon.png',
+                                width: 40, height: 40, color: Colors.grey),
+                            const SizedBox(height: 12),
+                            const Text('Upload new File',
+                                style: TextStyle(fontSize: 18, fontFamily: 'nunito', color: Colors.grey)),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -151,7 +159,7 @@ class _UploadPageState extends State<UploadPage> {
                   style: TextStyle(color: Colors.white, fontSize: 16),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.grey.shade700,
+                  backgroundColor: _isLoading ? Colors.grey : Colors.grey.shade700,
                   padding:
                       const EdgeInsets.symmetric(horizontal: 40, vertical: 12),
                   shape: RoundedRectangleBorder(
