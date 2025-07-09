@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 
 class EditProfilePage extends StatefulWidget {
-  final String firstName;
-  final String lastName;
-  final String age;
-  final String city;
-  final String phoneNumber;
+  final String userId; // Added userId to the constructor
+  final String name;
+  final String email;
+  final String mobileNumber;
+  final String address;
 
   const EditProfilePage({
     super.key,
-    required this.firstName,
-    required this.lastName,
-    required this.age,
-    required this.city,
-    required this.phoneNumber,
+    required this.userId, // Required userId parameter
+    required this.name,
+    required this.email,
+    required this.mobileNumber,
+    required this.address,
   });
 
   @override
@@ -22,29 +22,26 @@ class EditProfilePage extends StatefulWidget {
 
 class _EditProfilePageState extends State<EditProfilePage> {
   final _formKey = GlobalKey<FormState>();
-  late TextEditingController _firstNameController;
-  late TextEditingController _lastNameController;
-  late TextEditingController _ageController;
-  late TextEditingController _cityController;
-  late TextEditingController _phoneNumberController;
+  late TextEditingController _nameController;
+  late TextEditingController _emailController;
+  late TextEditingController _mobileNumberController;
+  late TextEditingController _addressController;
 
   @override
   void initState() {
     super.initState();
-    _firstNameController = TextEditingController(text: widget.firstName);
-    _lastNameController = TextEditingController(text: widget.lastName);
-    _ageController = TextEditingController(text: widget.age);
-    _cityController = TextEditingController(text: widget.city);
-    _phoneNumberController = TextEditingController(text: widget.phoneNumber);
+    _nameController = TextEditingController(text: widget.name); 
+    _emailController = TextEditingController(text: widget.email);
+    _mobileNumberController = TextEditingController(text: widget.mobileNumber);
+    _addressController = TextEditingController(text: widget.address);
   }
 
   @override
   void dispose() {
-    _firstNameController.dispose();
-    _lastNameController.dispose();
-    _ageController.dispose();
-    _cityController.dispose();
-    _phoneNumberController.dispose();
+    _nameController.dispose();
+    _emailController.dispose();
+    _mobileNumberController.dispose();
+    _addressController.dispose();
     super.dispose();
   }
 
@@ -52,11 +49,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
     if (_formKey.currentState!.validate()) {
       // Return the updated data to the previous screen
       Navigator.pop(context, {
-        'firstName': _firstNameController.text,
-        'lastName': _lastNameController.text,
-        'age': _ageController.text,
-        'city': _cityController.text,
-        'phoneNumber': _phoneNumberController.text,
+        'userId': widget.userId,
+        'name': _nameController.text,
+        'email': _emailController.text,
+        'mobileNumber': _mobileNumberController.text,
+        'address': _addressController.text,
       });
     }
   }
@@ -78,59 +75,51 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 child: ListView(
                   children: [
                     TextFormField(
-                      controller: _firstNameController,
+                      controller: _nameController,
                       decoration:
-                          const InputDecoration(labelText: 'First Name'),
+                          const InputDecoration(labelText: 'Name'),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
-                          return 'Please enter your first name';
+                          return 'Please enter your name';
                         }
                         return null;
                       },
                     ),
                     TextFormField(
-                      controller: _lastNameController,
-                      decoration: const InputDecoration(labelText: 'Last Name'),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Please enter your last name';
-                        }
-                        return null;
-                      },
-                    ),
-                    TextFormField(
-                      controller: _ageController,
-                      decoration: const InputDecoration(labelText: 'Age'),
-                      keyboardType: TextInputType.number,
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Please enter your age';
-                        }
-                        return null;
-                      },
-                    ),
-                    TextFormField(
-                      controller: _cityController,
-                      decoration: const InputDecoration(labelText: 'City'),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Please enter your city';
-                        }
-                        return null;
-                      },
-                    ),
-                    TextFormField(
-                      controller: _phoneNumberController,
+                      controller: _emailController,
                       decoration:
-                          const InputDecoration(labelText: 'Phone Number'),
+                          const InputDecoration(labelText: 'Email'),
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Please enter your email';
+                        }
+                        return null;
+                      },
+                    ),
+                    TextFormField(
+                      controller: _mobileNumberController,
+                      decoration:
+                          const InputDecoration(labelText: 'Mobile Number'),
                       keyboardType: TextInputType.phone,
                       validator: (value) {
                         if (value == null || value.isEmpty) {
-                          return 'Please enter your phone number';
+                          return 'Please enter your Mobile Number';
                         }
                         return null;
                       },
                     ),
+                    TextFormField(
+                      controller: _addressController,
+                      decoration:
+                          const InputDecoration(labelText: 'Address'),
+                      keyboardType: TextInputType.phone,
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Please enter your Address';
+                        }
+                        return null;
+                      },
+                    )
                   ],
                 ),
               ),

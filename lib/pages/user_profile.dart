@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'edit_profile_page.dart';
 import 'package:mobile_frontend/constants.dart';
 
@@ -18,14 +20,125 @@ class _UserProfilePageState extends State<UserProfilePage> {
   String? _base64Image;
   bool _showChangeText = false;
 
-  // User details
-  String firstName = "Mithila";
-  String lastName = "Wickramatunge";
-  String age = "23";
-  String city = "Colombo";
-  String phoneNumber = "+94718657036";
+  bool _isLoading = true;
 
-  // Function to pick an image and upload it
+  // User details
+  String userId = "";
+  String name = "";
+  String age = "";
+  String city = "";
+  String mobileNumber = "";
+  String email = "";
+  String address = "";
+  String role = "";
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserDetailsFromServer();
+  }
+
+  Future<void> _loadUserDetailsFromServer() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('access_token');
+
+    if (token == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("You are not logged in")),
+      );
+      setState(() {
+        _isLoading = false;
+      });
+      return;
+    }
+
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/me'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final userData = jsonDecode(response.body);
+
+        print('userData: $userData');
+
+        setState(() {
+          userId = userData['id'];
+          name = userData['name'] ?? '';
+          mobileNumber = userData['mobileNumber'] ?? '';
+          email = userData['email'] ?? '';
+          address = userData['address'] ?? '';
+          role = userData['role'] ?? '';
+        });
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Failed to load user details")),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Error fetching user details")),
+      );
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _updateUserInBackend(Map<String, String> updatedData) async {
+  final prefs = await SharedPreferences.getInstance();
+  final token = prefs.getString('access_token');
+
+  if (token == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text("You are not logged in")),
+    );
+    return;
+  }
+
+  if (updatedData['userId'] == null || updatedData['userId']!.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text("User ID is missing. Please re-login.")),
+    );
+    return;
+  }
+  try {
+    final response = await http.put(
+      Uri.parse('$baseUrl/update/${updatedData['userId']}'),
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({
+        "name": updatedData['name'],
+        "email": updatedData['email'],
+        "mobileNumber": updatedData['mobileNumber'],
+        "address": updatedData['address'],
+      }),
+    );
+
+    if (response.statusCode == 200) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Profile updated successfully")),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Failed to update: ${response.statusCode}")),
+      );
+    }
+  } catch (e) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text("Error updating profile: $e")),
+    );
+  }
+}
+
+
   Future<void> _pickImage(ImageSource source) async {
     final picker = ImagePicker();
     final pickedFile = await picker.pickImage(source: source);
@@ -41,7 +154,6 @@ class _UserProfilePageState extends State<UserProfilePage> {
         _showChangeText = false;
       });
 
-      // Upload the image to the backend
       updateProfilePicture(context);
     } else {
       setState(() {
@@ -50,9 +162,9 @@ class _UserProfilePageState extends State<UserProfilePage> {
     }
   }
 
-  // Function to upload image
   Future<void> updateProfilePicture(BuildContext context) async {
-    final uploadUrl = "$baseUrl/updateProfilePicture"; // Replace with your server URL
+    final uploadUrl = "$baseUrl/updateProfilePicture";
+
     if (_base64Image == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('No image selected!')),
@@ -62,9 +174,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
 
     try {
       var response = await http.post(
-        Uri.parse(
-            uploadUrl,
-        ),
+        Uri.parse(uploadUrl),
         headers: {
           'Content-Type': 'application/json',
         },
@@ -89,7 +199,6 @@ class _UserProfilePageState extends State<UserProfilePage> {
     }
   }
 
-  // Function to show bottom sheet for selecting image source
   void _showImagePicker() {
     setState(() {
       _showChangeText = true;
@@ -112,7 +221,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
               ),
               ListTile(
                 leading: const Icon(Icons.image, color: Colors.green),
-                title: const Text("Choose from Files"),
+                title: const Text("Choose from Gallery"),
                 onTap: () {
                   Navigator.pop(context);
                   _pickImage(ImageSource.gallery);
@@ -131,6 +240,12 @@ class _UserProfilePageState extends State<UserProfilePage> {
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: const Color.fromARGB(255, 87, 90, 73),
@@ -146,12 +261,10 @@ class _UserProfilePageState extends State<UserProfilePage> {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Text(
-              "Hello! $firstName",
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              "Hello! $name",
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 20),
-
-            // Profile Avatar with Name and Role
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -165,10 +278,8 @@ class _UserProfilePageState extends State<UserProfilePage> {
                         backgroundImage: _imageFile != null
                             ? FileImage(_imageFile!) as ImageProvider
                             : const AssetImage(
-                                'assets/images/f207b918-a294-48ab-8ed8-5907199571c3.jpg'),
+                                'assets/images/profile_avatar.png'),
                       ),
-
-                      // Online Indicator (Green Dot)
                       Positioned(
                         bottom: 4,
                         right: 4,
@@ -181,8 +292,6 @@ class _UserProfilePageState extends State<UserProfilePage> {
                           ),
                         ),
                       ),
-
-                      // "Change" Overlay Text - visible only when the user taps the avatar
                       if (_showChangeText)
                         Container(
                           width: 80,
@@ -204,55 +313,43 @@ class _UserProfilePageState extends State<UserProfilePage> {
                 ),
               ],
             ),
-
             const SizedBox(height: 10),
-            Text(
-              "$firstName $lastName",
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const Text(
-              "Senior Supervisor",
+             Text(
+              "Role : $role",
               style: TextStyle(fontSize: 14, color: Colors.grey),
             ),
             const SizedBox(height: 20),
-
-            // Profile Information
-            _buildProfileInfoRow("Joined", "June 16th, 2022"),
-            _buildProfileInfoRow("City", city),
-            _buildProfileInfoRow("Country", "Sri Lanka"),
-            _buildProfileInfoRow("Age", age),
-            _buildProfileInfoRow("Phone", phoneNumber),
+            _buildProfileInfoRow("Name", name),
+            _buildProfileInfoRow("Email", email),
+            _buildProfileInfoRow("Mobile", mobileNumber),
+            _buildProfileInfoRow("Address", address),
             const Spacer(),
-
-            // Edit Button
             SizedBox(
               width: 120,
               height: 45,
               child: ElevatedButton(
                 onPressed: () async {
-                  // Navigate to EditProfilePage and wait for the result
                   final updatedData = await Navigator.push(
                     context,
                     MaterialPageRoute(
                       builder: (context) => EditProfilePage(
-                        firstName: firstName,
-                        lastName: lastName,
-                        age: age,
-                        city: city,
-                        phoneNumber: phoneNumber,
+                        userId: userId,  // pass this
+                        name: name,
+                        email: email,
+                        mobileNumber: mobileNumber,
+                        address: address,
                       ),
                     ),
                   );
-
-                  // Update the user details if data is returned
                   if (updatedData != null) {
                     setState(() {
-                      firstName = updatedData['firstName'];
-                      lastName = updatedData['lastName'];
-                      age = updatedData['age'];
-                      city = updatedData['city'];
-                      phoneNumber = updatedData['phoneNumber'];
+                      name = updatedData['name'];
+                      email = updatedData['email'];
+                      mobileNumber = updatedData['mobileNumber'];
+                      address = updatedData['address'];
                     });
+
+                    _updateUserInBackend(updatedData);
                   }
                 },
                 style: ElevatedButton.styleFrom(

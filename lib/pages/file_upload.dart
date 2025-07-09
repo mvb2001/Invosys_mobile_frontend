@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:dotted_border/dotted_border.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'package:mobile_frontend/constants.dart';
 import './../file_upload_screen_page.dart';
 
@@ -17,6 +19,7 @@ class UploadPage extends StatefulWidget {
 class _UploadPageState extends State<UploadPage> {
   File? _imageFile;
   String? _base64Image;
+  String? _fileName;
   bool _isLoading = false;
 
   Future<void> _pickImage(ImageSource source) async {
@@ -35,6 +38,7 @@ class _UploadPageState extends State<UploadPage> {
       setState(() {
         _imageFile = imageFile;
         _base64Image = base64String;
+        _fileName = pickedFile.name;
       });
 
       await uploadImage();
@@ -45,6 +49,39 @@ class _UploadPageState extends State<UploadPage> {
     }
   }
 
+  Future<String?> fetchCurrentUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('access_token');
+
+    if (token == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("You are not logged in")),
+      );
+      return null;
+    }
+
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/me'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final userData = jsonDecode(response.body);
+        return userData['id'].toString();
+      } else {
+        print("Failed to fetch user info: ${response.statusCode}");
+      }
+    } catch (e) {
+      print("Error fetching user info: $e");
+    }
+
+    return null;
+  }
+
   Future<void> uploadImage() async {
     if (_base64Image == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -53,38 +90,88 @@ class _UploadPageState extends State<UploadPage> {
       return;
     }
 
+    final userId = await fetchCurrentUserId();
+
+    if (userId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not get user ID')),
+      );
+      return;
+    }
+
     final uploadUrl = "$baseUrl/uploadImage/";
+    final alertsUrl = "$baseUrl/alerts/";
+
+    String now = DateTime.now().toIso8601String();
+    String status = 'fail';
 
     try {
       final response = await http.post(
         Uri.parse(uploadUrl),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'imgFile': _base64Image}),
+        body: jsonEncode({
+          'userId': userId,
+          'imgFile': _base64Image
+        }),
       );
 
       if (response.statusCode == 200) {
+        status = 'success';
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-          content: Text('Image uploaded successfully!'),
-          backgroundColor: Colors.green,),
-          
+            content: Text('Image uploaded successfully!'),
+            backgroundColor: Colors.green,
+          ),
         );
       } else {
         print("Server responded with ${response.statusCode}: ${response.body}");
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Upload failed'),
-          backgroundColor: Colors.red,),
+          SnackBar(
+            content: Text('Upload failed: ${response.statusCode}'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error uploading image: $e'),
-          backgroundColor: Colors.red,),
+
+      await http.post(
+        Uri.parse(alertsUrl),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'userId': userId,
+          'fileName': _fileName,
+          'dateTime': now,
+          'status': status,
+          'message': status == 'success'
+              ? 'File uploaded successfully'
+              : 'File upload failed',
+        }),
       );
+
+    } catch (e) {
+      print("Upload error: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error uploading image: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+
+      final userId = await fetchCurrentUserId();
+      if (userId != null) {
+        await http.post(
+          Uri.parse("$baseUrl/alerts/"),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'userId': userId,
+            'fileName': _fileName,
+            'dateTime': DateTime.now().toIso8601String(),
+            'status': 'fail',
+            'message': 'File upload failed due to an error: $e',
+          }),
+        );
+      }
     }
   }
-
-  // ... (previous code remains the same until the build method)
 
   @override
   Widget build(BuildContext context) {
