@@ -67,7 +67,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
         print('userData: $userData');
 
         setState(() {
-          userId = userData['id'];
+          userId = userData['id'].toString();
           name = userData['name'] ?? '';
           mobileNumber = userData['mobileNumber'] ?? '';
           email = userData['email'] ?? '';
@@ -101,24 +101,18 @@ class _UserProfilePageState extends State<UserProfilePage> {
     return;
   }
 
-  if (updatedData['userId'] == null || updatedData['userId']!.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("User ID is missing. Please re-login.")),
-    );
-    return;
-  }
   try {
     final response = await http.put(
-      Uri.parse('$baseUrl/update/${updatedData['userId']}'),
+      Uri.parse('$baseUrl/update_from_mobile/$userId'),
       headers: {
         'Authorization': 'Bearer $token',
         'Content-Type': 'application/json',
       },
       body: jsonEncode({
-        "name": updatedData['name'],
-        "email": updatedData['email'],
-        "mobileNumber": updatedData['mobileNumber'],
-        "address": updatedData['address'],
+        "name": updatedData['name'].toString(),
+        "email": updatedData['email'].toString(),
+        "mobileNumber": updatedData['mobileNumber'].toString(),
+        "address": updatedData['address'].toString(),
       }),
     );
 
@@ -251,7 +245,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
         backgroundColor: const Color.fromARGB(255, 87, 90, 73),
         title: const Text(
           'Profile',
-          style: TextStyle(color: Colors.white),
+          style: TextStyle(color: Color.fromARGB(255, 255, 255, 255)),
         ),
       ),
       backgroundColor: Colors.white,
@@ -260,6 +254,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
+            const SizedBox(height: 30,),
             Text(
               "Hello! $name",
               style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),

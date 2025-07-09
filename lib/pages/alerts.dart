@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mobile_frontend/constants.dart';
 
 class AlertsPage extends StatefulWidget {
-  const AlertsPage({super.key});
+  const AlertsPage({Key? key}) : super(key: key);
 
   @override
   State<AlertsPage> createState() => AlertsPageState();
@@ -19,10 +19,55 @@ class AlertsPageState extends State<AlertsPage> {
   @override
   void initState() {
     super.initState();
-    _loadUserAndAlerts();
+    loadAlerts();
   }
 
-  Future<void> _loadUserAndAlerts() async {
+  Future<String?> fetchCurrentUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('access_token');
+
+    if (token == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("You are not logged in")),
+      );
+      return null;
+    }
+
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/me'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final userData = jsonDecode(response.body);
+        return userData['id'].toString();
+      } else {
+        print("Failed to fetch user info: ${response.statusCode}");
+      }
+    } catch (e) {
+      print("Error fetching user info: $e");
+    }
+
+    return null;
+  }
+
+  Future<void> loadAlerts() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    final userId = await fetchCurrentUserId();
+    if (userId == null) {
+      setState(() {
+        _isLoading = false;
+      });
+      return;
+    }
+
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('access_token');
 
@@ -37,26 +82,28 @@ class AlertsPageState extends State<AlertsPage> {
     }
 
     try {
-      final userRes = await http.get(
-        Uri.parse('$baseUrl/me'),
+      final response = await http.get(
+        Uri.parse('$baseUrl/alerts/$userId'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
         },
       );
 
-      if (userRes.statusCode == 200) {
-        final userData = jsonDecode(userRes.body);
-        final userId = userData['id'];
-        //await _loadAlerts(userId);
+      if (response.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(response.body);
+        setState(() {
+          _alerts = data.cast<Map<String, dynamic>>();
+        });
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Failed to load user details")),
+          SnackBar(
+              content: Text("Failed to load alerts: ${response.statusCode}")),
         );
       }
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error fetching user: $e")),
+        SnackBar(content: Text("Error loading alerts: $e")),
       );
     } finally {
       setState(() {
@@ -65,36 +112,24 @@ class AlertsPageState extends State<AlertsPage> {
     }
   }
 
-  Future<void> _loadAlerts(String userId) async {
-    try {
-      final res = await http.get(
-        Uri.parse('$baseUrl/uploadHistory/$userId'),
-        headers: {'Content-Type': 'application/json'},
-      );
-
-      if (res.statusCode == 200) {
-        final List<dynamic> jsonData = jsonDecode(res.body);
-        setState(() {
-          _alerts = jsonData.cast<Map<String, dynamic>>();
-        });
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Failed to fetch alerts")),
-        );
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error fetching alerts: $e")),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: const Color.fromARGB(255, 87, 90, 73),
-        title: const Text('Alerts'),
+        title: const Text(
+          'Alerts',
+          style: TextStyle(color: Colors.white),
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh, color: Colors.white),
+            tooltip: 'Refresh',
+            onPressed: () {
+              loadAlerts();
+            },
+          ),
+        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -109,21 +144,40 @@ class AlertsPageState extends State<AlertsPage> {
                   itemCount: _alerts.length,
                   itemBuilder: (context, index) {
                     final alert = _alerts[index];
-                    final timestamp = DateTime.parse(alert['timestamp']);
+
+                    // Defensive null-safe parsing
+                    final dateTimeStr = alert['dateTime'] ?? '';
+                    DateTime? timestamp;
+
+                    try {
+                      timestamp = dateTimeStr.isNotEmpty
+                          ? DateTime.parse(dateTimeStr)
+                          : null;
+                    } catch (_) {
+                      timestamp = null;
+                    }
+
+                    final status = alert['status'] ?? 'unknown';
+                    final message = alert['message'] ?? 'No details';
+
                     return Card(
                       margin: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 6),
                       child: ListTile(
                         leading: Icon(
-                          alert['status'] == 'success'
+                          status == 'success'
                               ? Icons.check_circle
                               : Icons.error,
-                          color: alert['status'] == 'success'
+                          color: status == 'success'
                               ? Colors.green
                               : Colors.red,
                         ),
-                        title: Text(alert['details'] ?? 'No details'),
-                        subtitle: Text(timestamp.toLocal().toString()),
+                        title: Text(message),
+                        subtitle: Text(
+                          timestamp != null
+                              ? timestamp.toLocal().toString()
+                              : 'No timestamp available',
+                        ),
                       ),
                     );
                   },

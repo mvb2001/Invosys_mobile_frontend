@@ -17,14 +17,22 @@ class BottomNavBar extends StatefulWidget {
 class _BottomNavBarState extends State<BottomNavBar> {
   int _selectedIndex = 2;
 
-  final List<Widget> _pages = [
-    const UserProfilePage(),
-    const AlertsPage(),
-    const UploadPage(),
-    const SettingsPage(),
-    const LogoutPage(),
-    const FileUploadScreen(),
-  ];
+  late final List<Widget> _pages;
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Initialize pages here with the key for AlertsPage
+    _pages = [
+      const UserProfilePage(),
+      const AlertsPage(),
+      const UploadPage(),
+      const SettingsPage(),
+      const LogoutPage(),
+      const FileUploadScreen(),
+    ];
+  }
 
   void _onItemTapped(int index) {
     setState(() {
@@ -36,7 +44,6 @@ class _BottomNavBarState extends State<BottomNavBar> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: MediaQuery(
-        // Slightly increase global text scale
         data: MediaQuery.of(context).copyWith(textScaleFactor: 1.1),
         child: IndexedStack(
           index: _selectedIndex,
@@ -49,9 +56,9 @@ class _BottomNavBarState extends State<BottomNavBar> {
         unselectedItemColor: const Color.fromARGB(255, 162, 161, 161),
         currentIndex: _selectedIndex,
         onTap: _onItemTapped,
-        selectedFontSize: 15, // Increased
-        unselectedFontSize: 13, // Increased
-        iconSize: 28, // Increased from default 24
+        selectedFontSize: 15,
+        unselectedFontSize: 13,
+        iconSize: 28,
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Iconsax.user),
