@@ -4,7 +4,6 @@ import 'pages/file_upload.dart';
 import 'pages/alerts.dart';
 import 'pages/user_profile.dart';
 import 'pages/logout.dart';
-import 'pages/settings.dart';
 import 'package:iconsax/iconsax.dart';
 
 class BottomNavBar extends StatefulWidget {
@@ -15,7 +14,7 @@ class BottomNavBar extends StatefulWidget {
 }
 
 class _BottomNavBarState extends State<BottomNavBar> {
-  int _selectedIndex = 2;
+  int _selectedIndex = 0;
 
   late final List<Widget> _pages;
 
@@ -25,10 +24,9 @@ class _BottomNavBarState extends State<BottomNavBar> {
 
     // Initialize pages here with the key for AlertsPage
     _pages = [
+      const UploadPage(),
       const UserProfilePage(),
       const AlertsPage(),
-      const UploadPage(),
-      const SettingsPage(),
       const LogoutPage(),
       const FileUploadScreen(),
     ];
@@ -61,20 +59,16 @@ class _BottomNavBarState extends State<BottomNavBar> {
         iconSize: 28,
         items: const [
           BottomNavigationBarItem(
+            icon: Icon(Iconsax.document_upload),
+            label: 'Upload',
+          ),
+          BottomNavigationBarItem(
             icon: Icon(Iconsax.user),
             label: 'Profile',
           ),
           BottomNavigationBarItem(
             icon: Icon(Iconsax.notification),
             label: 'Alerts',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Iconsax.document_upload),
-            label: 'Upload',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Iconsax.setting_2),
-            label: 'Settings',
           ),
           BottomNavigationBarItem(
             icon: Icon(Iconsax.logout),

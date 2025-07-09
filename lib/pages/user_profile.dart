@@ -19,14 +19,10 @@ class _UserProfilePageState extends State<UserProfilePage> {
   File? _imageFile;
   String? _base64Image;
   bool _showChangeText = false;
-
   bool _isLoading = true;
 
-  // User details
   String userId = "";
   String name = "";
-  String age = "";
-  String city = "";
   String mobileNumber = "";
   String email = "";
   String address = "";
@@ -46,9 +42,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("You are not logged in")),
       );
-      setState(() {
-        _isLoading = false;
-      });
+      setState(() => _isLoading = false);
       return;
     }
 
@@ -63,9 +57,6 @@ class _UserProfilePageState extends State<UserProfilePage> {
 
       if (response.statusCode == 200) {
         final userData = jsonDecode(response.body);
-
-        print('userData: $userData');
-
         setState(() {
           userId = userData['id'].toString();
           name = userData['name'] ?? '';
@@ -74,6 +65,9 @@ class _UserProfilePageState extends State<UserProfilePage> {
           address = userData['address'] ?? '';
           role = userData['role'] ?? '';
         });
+
+        // Load saved picture after userId is known
+        await _loadProfilePicture();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("Failed to load user details")),
@@ -84,54 +78,123 @@ class _UserProfilePageState extends State<UserProfilePage> {
         const SnackBar(content: Text("Error fetching user details")),
       );
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _loadProfilePicture() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('access_token');
+
+    if (token == null) return;
+
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/getProfilePicture/$userId'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['picture'] != null) {
+          setState(() {
+            _base64Image = data['picture'];
+            _imageFile = null;
+          });
+        }
+      }
+    } catch (e) {
+      print("Error loading profile picture: $e");
     }
   }
 
   Future<void> _updateUserInBackend(Map<String, String> updatedData) async {
-  final prefs = await SharedPreferences.getInstance();
-  final token = prefs.getString('access_token');
 
-  if (token == null) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("You are not logged in")),
-    );
-    return;
-  }
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('access_token');
 
-  try {
-    final response = await http.put(
-      Uri.parse('$baseUrl/update_from_mobile/$userId'),
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode({
-        "name": updatedData['name'].toString(),
-        "email": updatedData['email'].toString(),
-        "mobileNumber": updatedData['mobileNumber'].toString(),
-        "address": updatedData['address'].toString(),
-      }),
-    );
-
-    if (response.statusCode == 200) {
+    if (token == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Profile updated successfully")),
+        const SnackBar(content: Text("You are not logged in")),
       );
-    } else {
+      return;
+    }
+
+    try {
+      final response = await http.put(
+        Uri.parse('$baseUrl/update_from_mobile/$userId'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          "name": updatedData['name'].toString(),
+          "email": updatedData['email'].toString(),
+          "mobileNumber": updatedData['mobileNumber'].toString(),
+          "address": updatedData['address'].toString(),
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Profile updated successfully")),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Failed to update: ${response.statusCode}")),
+        );
+      }
+    } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Failed to update: ${response.statusCode}")),
+        SnackBar(content: Text("Error updating profile: $e")),
       );
     }
-  } catch (e) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text("Error updating profile: $e")),
-    );
   }
-}
 
+  Future<void> uploadProfilePicture(String userId, String imgString) async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('access_token');
+
+    if (token == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("You are not logged in")),
+      );
+      return;
+    }
+
+    final url = Uri.parse('$baseUrl/uploadProfilePicture/');
+
+    try {
+      final response = await http.post(
+        url,
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'userId': userId,
+          'picture': imgString,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Profile picture uploaded successfully")),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Failed to upload picture: ${response.statusCode}")),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Error uploading picture: $e")),
+      );
+    }
+  }
 
   Future<void> _pickImage(ImageSource source) async {
     final picker = ImagePicker();
@@ -148,55 +211,14 @@ class _UserProfilePageState extends State<UserProfilePage> {
         _showChangeText = false;
       });
 
-      updateProfilePicture(context);
+      await uploadProfilePicture(userId, _base64Image!);
     } else {
-      setState(() {
-        _showChangeText = false;
-      });
-    }
-  }
-
-  Future<void> updateProfilePicture(BuildContext context) async {
-    final uploadUrl = "$baseUrl/updateProfilePicture";
-
-    if (_base64Image == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No image selected!')),
-      );
-      return;
-    }
-
-    try {
-      var response = await http.post(
-        Uri.parse(uploadUrl),
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({
-          'picture': _base64Image,
-        }),
-      );
-
-      if (response.statusCode == 200) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Profile Picture Saved!')),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to upload image!')),
-        );
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error uploading image: $e')),
-      );
+      setState(() => _showChangeText = false);
     }
   }
 
   void _showImagePicker() {
-    setState(() {
-      _showChangeText = true;
-    });
+    setState(() => _showChangeText = true);
 
     showModalBottomSheet(
       context: context,
@@ -225,11 +247,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
           ),
         );
       },
-    ).whenComplete(() {
-      setState(() {
-        _showChangeText = false;
-      });
-    });
+    ).whenComplete(() => setState(() => _showChangeText = false));
   }
 
   @override
@@ -243,10 +261,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: const Color.fromARGB(255, 87, 90, 73),
-        title: const Text(
-          'Profile',
-          style: TextStyle(color: Color.fromARGB(255, 255, 255, 255)),
-        ),
+        title: const Text('Profile', style: TextStyle(color: Colors.white)),
       ),
       backgroundColor: Colors.white,
       body: Padding(
@@ -254,11 +269,8 @@ class _UserProfilePageState extends State<UserProfilePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            const SizedBox(height: 30,),
-            Text(
-              "Hello! $name",
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
+            const SizedBox(height: 30),
+            Text("Hello! $name", style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
             const SizedBox(height: 20),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -271,9 +283,10 @@ class _UserProfilePageState extends State<UserProfilePage> {
                       CircleAvatar(
                         radius: 40,
                         backgroundImage: _imageFile != null
-                            ? FileImage(_imageFile!) as ImageProvider
-                            : const AssetImage(
-                                'assets/images/profile_avatar.png'),
+                            ? FileImage(_imageFile!)
+                            : (_base64Image != null
+                                ? MemoryImage(base64Decode(_base64Image!))
+                                : const AssetImage('assets/images/profile_avatar.png')) as ImageProvider,
                       ),
                       Positioned(
                         bottom: 4,
@@ -298,8 +311,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
                           child: const Center(
                             child: Text(
                               "Change",
-                              style:
-                                  TextStyle(color: Colors.white, fontSize: 12),
+                              style: TextStyle(color: Colors.white, fontSize: 12),
                             ),
                           ),
                         ),
@@ -309,10 +321,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
               ],
             ),
             const SizedBox(height: 10),
-             Text(
-              "Role : $role",
-              style: TextStyle(fontSize: 14, color: Colors.grey),
-            ),
+            Text("Role : $role", style: const TextStyle(fontSize: 14, color: Colors.grey)),
             const SizedBox(height: 20),
             _buildProfileInfoRow("Name", name),
             _buildProfileInfoRow("Email", email),
@@ -328,7 +337,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
                     context,
                     MaterialPageRoute(
                       builder: (context) => EditProfilePage(
-                        userId: userId,  // pass this
+                        userId: userId,
                         name: name,
                         email: email,
                         mobileNumber: mobileNumber,
@@ -343,7 +352,6 @@ class _UserProfilePageState extends State<UserProfilePage> {
                       mobileNumber = updatedData['mobileNumber'];
                       address = updatedData['address'];
                     });
-
                     _updateUserInBackend(updatedData);
                   }
                 },
@@ -353,10 +361,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-                child: const Text(
-                  "Edit",
-                  style: TextStyle(color: Colors.white, fontSize: 16),
-                ),
+                child: const Text("Edit", style: TextStyle(color: Colors.white, fontSize: 16)),
               ),
             ),
             const SizedBox(height: 30),
@@ -371,23 +376,9 @@ class _UserProfilePageState extends State<UserProfilePage> {
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
-          Text(
-            label,
-            style: const TextStyle(
-              color: Colors.blueGrey,
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
+          Text(label, style: const TextStyle(color: Colors.blueGrey, fontSize: 14, fontWeight: FontWeight.w500)),
           const Spacer(),
-          Text(
-            value,
-            style: const TextStyle(
-              color: Colors.black87,
-              fontSize: 14,
-              fontWeight: FontWeight.w400,
-            ),
-          ),
+          Text(value, style: const TextStyle(color: Colors.black87, fontSize: 14, fontWeight: FontWeight.w400)),
         ],
       ),
     );
