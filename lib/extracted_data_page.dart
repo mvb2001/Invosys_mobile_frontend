@@ -27,11 +27,44 @@ class ExtractedDataPage extends StatefulWidget {
 
 class _ExtractedDataPageState extends State<ExtractedDataPage> {
   bool isSubmitting = false;
+  late Map<String, TextEditingController> extractedTextControllers;
+  late List<Map<String, TextEditingController>> tableDataControllers;
+
+  @override
+  void initState() {
+    super.initState();
+
+    extractedTextControllers = {
+      for (var entry in widget.extractedText.entries)
+        entry.key: TextEditingController(text: entry.value?.toString() ?? "")
+    };
+
+    tableDataControllers = widget.tableData.map<Map<String, TextEditingController>>((row) {
+      if (row is Map<String, dynamic>) {
+        return {
+          for (var entry in row.entries)
+            entry.key: TextEditingController(text: entry.value?.toString() ?? "")
+        };
+      }
+      return {};
+    }).toList();
+  }
+
+  @override
+  void dispose() {
+    for (var controller in extractedTextControllers.values) {
+      controller.dispose();
+    }
+    for (var rowControllers in tableDataControllers) {
+      for (var controller in rowControllers.values) {
+        controller.dispose();
+      }
+    }
+    super.dispose();
+  }
 
   Future<void> submitExtractedData() async {
-    setState(() {
-      isSubmitting = true;
-    });
+    setState(() => isSubmitting = true);
 
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('access_token');
@@ -44,11 +77,21 @@ class _ExtractedDataPageState extends State<ExtractedDataPage> {
       return;
     }
 
+    final updatedExtractedText = {
+      for (var entry in extractedTextControllers.entries) entry.key: entry.value.text
+    };
+
+    final updatedTableData = tableDataControllers.map<Map<String, dynamic>>((row) {
+      return {
+        for (var entry in row.entries) entry.key: entry.value.text
+      };
+    }).toList();
+
     final body = {
       "uploaded_image_id": widget.uploadedImageId,
       "extracted_data": {
-        "extracted_text": widget.extractedText,
-        "table_data": widget.tableData,
+        "extracted_text": updatedExtractedText,
+        "table_data": updatedTableData,
       }
     };
 
@@ -105,9 +148,7 @@ class _ExtractedDataPageState extends State<ExtractedDataPage> {
         ),
       );
     } finally {
-      setState(() {
-        isSubmitting = false;
-      });
+      setState(() => isSubmitting = false);
     }
   }
 
@@ -136,7 +177,7 @@ class _ExtractedDataPageState extends State<ExtractedDataPage> {
     }
   }
 
-  Widget buildKeyValueCard(String key, dynamic value) {
+  Widget buildEditableField(String key, TextEditingController controller) {
     return Card(
       elevation: 2,
       margin: const EdgeInsets.symmetric(vertical: 4),
@@ -156,10 +197,11 @@ class _ExtractedDataPageState extends State<ExtractedDataPage> {
             ),
             Expanded(
               flex: 5,
-              child: Text(
-                value?.toString() ?? 'null',
-                style: const TextStyle(
-                  color: Colors.black54,
+              child: TextField(
+                controller: controller,
+                decoration: const InputDecoration(
+                  isDense: true,
+                  border: InputBorder.none,
                 ),
               ),
             ),
@@ -190,8 +232,8 @@ class _ExtractedDataPageState extends State<ExtractedDataPage> {
               ),
             ),
             const SizedBox(height: 8),
-            ...widget.extractedText.entries.map(
-              (e) => buildKeyValueCard(e.key, e.value),
+            ...extractedTextControllers.entries.map(
+              (e) => buildEditableField(e.key, e.value),
             ),
             const SizedBox(height: 24),
             const Text(
@@ -203,45 +245,35 @@ class _ExtractedDataPageState extends State<ExtractedDataPage> {
               ),
             ),
             const SizedBox(height: 8),
-            if (widget.tableData.isEmpty)
+            if (tableDataControllers.isEmpty)
               const Text(
                 "No table data found.",
                 style: TextStyle(color: Colors.black54),
               )
             else
-              ...widget.tableData.asMap().entries.map(
+              ...tableDataControllers.asMap().entries.map(
                 (entry) {
                   final idx = entry.key + 1;
-                  final row = entry.value;
-                  if (row is Map<String, dynamic>) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Text(
-                            "Item $idx",
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                              color: Colors.black54,
-                            ),
+                  final rowControllers = entry.value;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(
+                          "Item $idx",
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                            color: Colors.black54,
                           ),
                         ),
-                        ...row.entries.map(
-                          (e) => buildKeyValueCard(e.key, e.value),
-                        ),
-                      ],
-                    );
-                  } else {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Text(
-                        row.toString(),
-                        style: const TextStyle(color: Colors.black54),
                       ),
-                    );
-                  }
+                      ...rowControllers.entries.map(
+                        (e) => buildEditableField(e.key, e.value),
+                      ),
+                    ],
+                  );
                 },
               ).toList(),
             const SizedBox(height: 30),
@@ -249,7 +281,7 @@ class _ExtractedDataPageState extends State<ExtractedDataPage> {
               child: ElevatedButton(
                 onPressed: isSubmitting ? null : submitExtractedData,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Color(0xFF738678),
+                  backgroundColor: const Color(0xFF738678),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),
