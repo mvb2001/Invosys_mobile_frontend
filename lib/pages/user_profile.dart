@@ -112,7 +112,6 @@ class _UserProfilePageState extends State<UserProfilePage> {
   }
 
   Future<void> _updateUserInBackend(Map<String, String> updatedData) async {
-
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('access_token');
 
@@ -270,7 +269,10 @@ class _UserProfilePageState extends State<UserProfilePage> {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             const SizedBox(height: 30),
-            Text("Hello! $name", style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+            Text(
+              "Hello! $name",
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 20),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -328,40 +330,42 @@ class _UserProfilePageState extends State<UserProfilePage> {
             _buildProfileInfoRow("Mobile", mobileNumber),
             _buildProfileInfoRow("Address", address),
             const Spacer(),
-            SizedBox(
-              width: 120,
-              height: 45,
-              child: ElevatedButton(
-                onPressed: () async {
-                  final updatedData = await Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => EditProfilePage(
-                        userId: userId,
-                        name: name,
-                        email: email,
-                        mobileNumber: mobileNumber,
-                        address: address,
+            Center(
+              child: SizedBox(
+                width: 120,
+                height: 45,
+                child: ElevatedButton(
+                  onPressed: () async {
+                    final updatedData = await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => EditProfilePage(
+                          userId: userId,
+                          name: name,
+                          email: email,
+                          mobileNumber: mobileNumber,
+                          address: address,
+                        ),
                       ),
+                    );
+                    if (updatedData != null) {
+                      setState(() {
+                        name = updatedData['name'];
+                        email = updatedData['email'];
+                        mobileNumber = updatedData['mobileNumber'];
+                        address = updatedData['address'];
+                      });
+                      _updateUserInBackend(updatedData);
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF738678),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                  );
-                  if (updatedData != null) {
-                    setState(() {
-                      name = updatedData['name'];
-                      email = updatedData['email'];
-                      mobileNumber = updatedData['mobileNumber'];
-                      address = updatedData['address'];
-                    });
-                    _updateUserInBackend(updatedData);
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF738678),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
                   ),
+                  child: const Text("Edit", style: TextStyle(color: Colors.white, fontSize: 16)),
                 ),
-                child: const Text("Edit", style: TextStyle(color: Colors.white, fontSize: 16)),
               ),
             ),
             const SizedBox(height: 30),

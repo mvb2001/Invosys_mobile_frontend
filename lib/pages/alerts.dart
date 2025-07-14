@@ -145,7 +145,6 @@ class AlertsPageState extends State<AlertsPage> {
                   itemBuilder: (context, index) {
                     final alert = _alerts[index];
 
-                    // Defensive null-safe parsing
                     final dateTimeStr = alert['dateTime'] ?? '';
                     DateTime? timestamp;
 
@@ -159,6 +158,16 @@ class AlertsPageState extends State<AlertsPage> {
 
                     final status = alert['status'] ?? 'unknown';
                     final message = alert['message'] ?? 'No details';
+                    final fileName = alert['fileName'] ?? 'Unknown file';
+
+                    String dateAndTime = 'No timestamp available';
+                      if (timestamp != null) {
+                        final dateStr =
+                            '${timestamp.year.toString().padLeft(4, '0')}-${timestamp.month.toString().padLeft(2, '0')}-${timestamp.day.toString().padLeft(2, '0')}';
+                        final timeStr =
+                            '${timestamp.hour.toString().padLeft(2, '0')}:${timestamp.minute.toString().padLeft(2, '0')}:${timestamp.second.toString().padLeft(2, '0')}';
+                        dateAndTime = 'Date: $dateStr   Time: $timeStr';
+                      }
 
                     return Card(
                       margin: const EdgeInsets.symmetric(
@@ -173,10 +182,12 @@ class AlertsPageState extends State<AlertsPage> {
                               : Colors.red,
                         ),
                         title: Text(message),
-                        subtitle: Text(
-                          timestamp != null
-                              ? timestamp.toLocal().toString()
-                              : 'No timestamp available',
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text("File: $fileName"),
+                            Text(dateAndTime),
+                          ],
                         ),
                       ),
                     );

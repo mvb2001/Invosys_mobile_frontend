@@ -8,6 +8,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mobile_frontend/constants.dart';
 import './../file_upload_screen_page.dart';
+import 'package:mobile_frontend/extracted_data_page.dart';
+
+// ✅ Imports remain the same
 
 class UploadPage extends StatefulWidget {
   const UploadPage({super.key});
@@ -18,160 +21,130 @@ class UploadPage extends StatefulWidget {
 
 class _UploadPageState extends State<UploadPage> {
   File? _imageFile;
-  String? _base64Image;
-  String? _fileName;
   bool _isLoading = false;
 
   Future<void> _pickImage(ImageSource source) async {
     final picker = ImagePicker();
     final pickedFile = await picker.pickImage(source: source);
 
-    if (pickedFile != null) {
-      setState(() {
-        _isLoading = true;
-      });
-
-      final imageFile = File(pickedFile.path);
-      final imageBytes = await imageFile.readAsBytes();
-      final base64String = base64Encode(imageBytes);
-
-      setState(() {
-        _imageFile = imageFile;
-        _base64Image = base64String;
-        _fileName = pickedFile.name;
-      });
-
-      await uploadImage();
-
-      setState(() {
-        _isLoading = false;
-      });
+    if (pickedFile == null) {
+      debugPrint("No image captured.");
+      return;
     }
+
+    setState(() {
+      _isLoading = true;
+      _imageFile = File(pickedFile.path);
+    });
+
+    final userId = await _getCurrentUserId();
+    if (userId == null) {
+      setState(() => _isLoading = false);
+      return;
+    }
+
+    final responseData = await _uploadFile(_imageFile!.path, userId);
+
+    if (responseData != null) {
+      final extracted = responseData['extracted_data'];
+
+      if (extracted == null) {
+        _showSnackBar("Extraction failed", success: false);
+      } else {
+        _showSnackBar("Data extracted successfully", success: true);
+
+        final uploadedImageId = responseData['uploaded_image_id'] ?? '';
+        final extractedText = Map<String, dynamic>.from(
+            extracted['extracted_text'] ?? {});
+        final tableData = List<Map<String, dynamic>>.from(
+            extracted['table_data'] ?? []);
+
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ExtractedDataPage(
+              uploadedImageId: uploadedImageId,
+              extractedText: extractedText,
+              tableData: tableData,
+              userId: userId,
+              fileName: pickedFile.name,
+            ),
+          ),
+        );
+      }
+    } else {
+      _showSnackBar("Upload failed", success: false);
+    }
+
+    setState(() => _isLoading = false);
   }
 
-  Future<String?> fetchCurrentUserId() async {
+  Future<String?> _getCurrentUserId() async {
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('access_token');
 
     if (token == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("You are not logged in")),
-      );
+      _showSnackBar("You are not logged in");
       return null;
     }
 
     try {
       final response = await http.get(
         Uri.parse('$baseUrl/me'),
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'application/json',
-        },
+        headers: {'Authorization': 'Bearer $token'},
       );
 
       if (response.statusCode == 200) {
-        final userData = jsonDecode(response.body);
-        return userData['id'].toString();
+        final data = jsonDecode(response.body);
+        return data['id'].toString();
       } else {
-        print("Failed to fetch user info: ${response.statusCode}");
+        debugPrint("Failed to fetch user info: ${response.statusCode}");
+        _showSnackBar("Failed to fetch user info");
       }
     } catch (e) {
-      print("Error fetching user info: $e");
+      debugPrint("Error fetching user info: $e");
+      _showSnackBar("Error fetching user info");
     }
 
     return null;
   }
 
-  Future<void> uploadImage() async {
-    if (_base64Image == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No image selected!')),
-      );
-      return;
+  Future<Map<String, dynamic>?> _uploadFile(String path, String userId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('access_token');
+
+    if (token == null) {
+      _showSnackBar("You are not logged in", success: false);
+      return null;
     }
 
-    final userId = await fetchCurrentUserId();
+    final request = http.MultipartRequest(
+      'POST',
+      Uri.parse('$baseUrl/uploadFile/'),
+    )..files.add(await http.MultipartFile.fromPath('file', path));
 
-    if (userId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not get user ID')),
-      );
-      return;
-    }
+    request.headers['Authorization'] = 'Bearer $token';
 
-    final uploadUrl = "$baseUrl/uploadImage/";
-    final alertsUrl = "$baseUrl/alerts/";
+    final response = await request.send();
 
-    String now = DateTime.now().toIso8601String();
-    String status = 'fail';
-
-    try {
-      final response = await http.post(
-        Uri.parse(uploadUrl),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'userId': userId,
-          'imgFile': _base64Image
-        }),
-      );
-
-      if (response.statusCode == 200) {
-        status = 'success';
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Image uploaded successfully!'),
-            backgroundColor: Colors.green,
-          ),
-        );
-      } else {
-        print("Server responded with ${response.statusCode}: ${response.body}");
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Upload failed: ${response.statusCode}'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-
-      await http.post(
-        Uri.parse(alertsUrl),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'userId': userId,
-          'fileName': _fileName,
-          'dateTime': now,
-          'status': status,
-          'message': status == 'success'
-              ? 'File uploaded successfully'
-              : 'File upload failed',
-        }),
-      );
-
-    } catch (e) {
-      print("Upload error: $e");
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error uploading image: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
-
-      final userId = await fetchCurrentUserId();
-      if (userId != null) {
-        await http.post(
-          Uri.parse("$baseUrl/alerts/"),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({
-            'userId': userId,
-            'fileName': _fileName,
-            'dateTime': DateTime.now().toIso8601String(),
-            'status': 'fail',
-            'message': 'File upload failed due to an error: $e',
-          }),
-        );
-      }
+    if (response.statusCode == 200) {
+      final responseBody = await response.stream.bytesToString();
+      return jsonDecode(responseBody);
+    } else {
+      debugPrint("Upload failed: ${response.statusCode}");
+      return null;
     }
   }
+
+  void _showSnackBar(String message, {bool success = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: success ? Colors.green : Colors.red,
+      ),
+    );
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -203,7 +176,7 @@ class _UploadPageState extends State<UploadPage> {
                     onTap: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => FileUploadScreen()),
+                        MaterialPageRoute(builder: (_) => const FileUploadScreen()),
                       );
                     },
                     child: DottedBorder(
@@ -246,7 +219,7 @@ class _UploadPageState extends State<UploadPage> {
                   style: TextStyle(color: Colors.white, fontSize: 16),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _isLoading ? Colors.grey : Colors.grey.shade700,
+                  backgroundColor: _isLoading ? Colors.grey : Color(0xFF738678),
                   padding:
                       const EdgeInsets.symmetric(horizontal: 40, vertical: 12),
                   shape: RoundedRectangleBorder(

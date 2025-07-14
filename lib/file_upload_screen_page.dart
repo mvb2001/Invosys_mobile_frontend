@@ -1,193 +1,216 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
-import 'dart:convert';
-import 'dart:io';
 import 'package:http/http.dart' as http;
-import 'package:mobile_frontend/constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
+
+import 'constants.dart';
+import 'extracted_data_page.dart';
 
 class FileUploadScreen extends StatefulWidget {
   const FileUploadScreen({super.key});
+
   @override
-  _FileUploadScreenState createState() => _FileUploadScreenState();
+  State<FileUploadScreen> createState() => _FileUploadScreenState();
 }
 
 class _FileUploadScreenState extends State<FileUploadScreen> {
-  String? _filePath;
-  String? _fileName;
-  bool _isLoading = false;
+  String? filePath;
+  String? fileName;
+  bool isLoading = false;
 
-  Future<String> fileToBase64(String path) async {
-    File file = File(path);
-    List<int> fileBytes = await file.readAsBytes();
-    return base64Encode(fileBytes);
-  }
-
-  Future<void> _pickFile() async {
+  Future<void> pickFile() async {
     try {
-      FilePickerResult? result = await FilePicker.platform.pickFiles();
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['pdf', 'jpg', 'jpeg'],
+      );
 
-      if (result != null && result.files.single.path != null) {
+
+      if (result?.files.single.path != null) {
         setState(() {
-          _filePath = result.files.single.path;
-          _fileName = result.files.single.name;
+          filePath = result!.files.single.path!;
+          fileName = result.files.single.name;
         });
       } else {
-        print("No file selected.");
+        debugPrint("No file selected.");
       }
     } catch (e) {
-      print("Error picking file: $e");
+      debugPrint("Error picking file: $e");
     }
   }
 
-  Future<String?> fetchCurrentUserId() async {
+  Future<String?> getCurrentUserId() async {
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('access_token');
 
     if (token == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("You are not logged in")),
-      );
+      _showSnackBar("You are not logged in");
       return null;
     }
 
     try {
       final response = await http.get(
         Uri.parse('$baseUrl/me'),
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'application/json',
-        },
+        headers: {'Authorization': 'Bearer $token'},
       );
 
       if (response.statusCode == 200) {
-        final userData = jsonDecode(response.body);
-        return userData['id'].toString();
+        final data = jsonDecode(response.body);
+        return data['id'].toString();
       } else {
-        print("Failed to fetch user info: ${response.statusCode}");
+        debugPrint("Failed to fetch user info: ${response.statusCode}");
+        _showSnackBar("Failed to fetch user info");
       }
     } catch (e) {
-      print("Error fetching user info: $e");
+      debugPrint("Error fetching user info: $e");
+      _showSnackBar("Error fetching user info");
     }
 
     return null;
   }
 
-  Future<void> uploadFile(BuildContext context) async {
+  Future<void> uploadSelectedFile() async {
+    if (filePath == null) {
+      _showSnackBar("No file selected");
+      return;
+    }
+
+    final userId = await getCurrentUserId();
+    if (userId == null) return;
+
+    setState(() => isLoading = true);
+
+    final alertsUrl = "$baseUrl/alerts/";
+    String now = DateTime.now().toIso8601String();
+
     try {
-      if (_filePath == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No file selected.')),
-        );
-        return;
-      }
+      final responseData = await _uploadFile(filePath!);
 
-      final userId = await fetchCurrentUserId();
+      debugPrint("Response data: $responseData");
 
-      if (userId == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not get user ID')),
-        );
-        return;
-      }
+      if (responseData != null) {
+        final extracted = responseData['extracted_data'];
 
-      setState(() {
-        _isLoading = true;
-      });
+        final uploadedImageId = responseData['uploaded_image_id'] ?? '';
+        final extractedText = Map<String, dynamic>.from(
+            extracted['extracted_text'] ?? {});
+        final tableData = List<Map<String, dynamic>>.from(
+            extracted['table_data'] ?? []);
 
-      String base64File = await fileToBase64(_filePath!);
-      final uploadUrl = "$baseUrl/uploadFile/";
-      final alertsUrl = "$baseUrl/alerts/";
 
-      String now = DateTime.now().toIso8601String();
-      String status = 'fail';
-
-      var response = await http.post(
-        Uri.parse(uploadUrl),
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({
-          'userId': userId,
-          'fileString': base64File
-        }),
-      );
-
-      if (response.statusCode == 200) {
-        status = 'success';
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('File uploaded successfully!'),
-            backgroundColor: Colors.green,
+        // Pass userId and fileName to ExtractedDataPage now
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => ExtractedDataPage(
+              uploadedImageId: uploadedImageId,
+              extractedText: extractedText,
+              tableData: tableData,
+              userId: userId,
+              fileName: fileName ?? 'unknown',
+            ),
           ),
         );
       } else {
-        print("Server responded with ${response.statusCode}: ${response.body}");
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Upload failed: ${response.statusCode}'),
-            backgroundColor: Colors.red,
-          ),
+        _showSnackBar("Upload failed", success: false);
+
+        // Send upload fail alert
+        await _sendAlert(
+          alertsUrl,
+          userId,
+          fileName ?? 'unknown',
+          now,
+          'fail',
+          'File upload failed',
         );
       }
-
-      // POST alert log
-      await http.post(
-        Uri.parse(alertsUrl),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'userId': userId,
-          'fileName': _fileName,
-          'dateTime': now,
-          'status': status,
-          'message': status == 'success'
-              ? 'File uploaded successfully'
-              : 'File upload failed',
-        }),
-      );
-
     } catch (e) {
-      print("Upload error: $e");
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error uploading file: $e'),
-          backgroundColor: Colors.red,
-        ),
+      debugPrint("Upload error: $e");
+      _showSnackBar("Error uploading file: $e", success: false);
+
+      // Send fail alert with error message
+      await _sendAlert(
+        alertsUrl,
+        userId,
+        fileName ?? 'unknown',
+        now,
+        'fail',
+        'File upload failed due to error: $e',
       );
-
-      // even on exception: log as fail
-      final userId = await fetchCurrentUserId();
-      if (userId != null) {
-        await http.post(
-          Uri.parse("$baseUrl/alerts/"),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({
-            'userId': userId,
-            'fileName': _fileName,
-            'dateTime': DateTime.now().toIso8601String(),
-            'status': 'fail',
-            'message': 'File upload failed due to an error: $e',
-          }),
-        );
-      }
-
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      setState(() => isLoading = false);
     }
   }
 
+  Future<void> _sendAlert(String url, String userId, String fileName,
+      String dateTime, String status, String message) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('access_token') ?? '';
+
+      await http.post(
+        Uri.parse(url),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({
+          'userId': userId,
+          'fileName': fileName,
+          'dateTime': dateTime,
+          'status': status,
+          'message': message,
+        }),
+      );
+    } catch (e) {
+      debugPrint('Failed to send alert: $e');
+    }
+  }
+
+  Future<Map<String, dynamic>?> _uploadFile(String path) async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('access_token');
+
+    if (token == null) {
+      _showSnackBar("You are not logged in", success: false);
+      return null;
+    }
+
+    final request = http.MultipartRequest(
+      'POST',
+      Uri.parse('$baseUrl/uploadFile/'),
+    )..files.add(await http.MultipartFile.fromPath('file', path));
+
+    request.headers['Authorization'] = 'Bearer $token';
+
+    final response = await request.send();
+
+    if (response.statusCode == 200) {
+      final responseBody = await response.stream.bytesToString();
+      return jsonDecode(responseBody);
+    } else {
+      debugPrint("Upload failed: ${response.statusCode}");
+      return null;
+    }
+  }
+
+  void _showSnackBar(String message, {bool success = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: success ? Colors.green : Colors.red,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: const Color.fromARGB(255, 87, 90, 73),
-        title: const Text(
-          'Choose your File',
-          style: TextStyle(color: Colors.white),
-        ),
+        title: const Text('Choose your File',
+            style: TextStyle(color: Colors.white)),
       ),
       body: Center(
         child: SingleChildScrollView(
@@ -195,64 +218,42 @@ class _FileUploadScreenState extends State<FileUploadScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              SizedBox(
-                width: 200,
-                height: 50,
-                child: ElevatedButton.icon(
-                  onPressed: _isLoading ? null : _pickFile,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.grey.shade700,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  icon: const Icon(Icons.attach_file, size: 25, color: Colors.white),
-                  label: const Text(
-                    'Choose a File',
-                    style: TextStyle(fontSize: 18, color: Colors.white),
-                  ),
+              ElevatedButton.icon(
+                onPressed: isLoading ? null : pickFile,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Color(0xFF738678),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
+                      minimumSize: const Size(200, 50),
                 ),
+                icon: const Icon(Icons.attach_file, color: Colors.white, size: 26),
+                label: const Text('Choose a File',
+                    style: TextStyle(color: Colors.white, fontSize: 20)),
               ),
               const SizedBox(height: 20),
-              if (_fileName != null)
-                Column(
-                  children: [
-                    Text("Selected File: $_fileName"),
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      width: 200,
-                      height: 50,
-                      child: ElevatedButton.icon(
-                        onPressed: _isLoading ? null : () => uploadFile(context),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.grey.shade700,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        icon: const Icon(Icons.upload, size: 25, color: Colors.white),
-                        label: const Text(
-                          'Upload',
-                          style: TextStyle(fontSize: 18, color: Colors.white),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              if (_isLoading)
-                const Padding(
-                  padding: EdgeInsets.only(top: 30),
-                  child: Column(
-                    children: [
-                      CircularProgressIndicator(),
-                      SizedBox(height: 10),
-                      Text(
-                        'Uploading file...',
-                        style: TextStyle(fontSize: 16, color: Colors.grey),
-                      ),
-                    ],
+              if (fileName != null) ...[
+                Text("Selected File: $fileName"),
+                const SizedBox(height: 20),
+                ElevatedButton.icon(
+                  onPressed: isLoading ? null : uploadSelectedFile,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Color(0xFF738678),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10)),
+                        minimumSize: const Size(200, 50),
                   ),
+                  icon: const Icon(Icons.upload, color: Colors.white, size: 26),
+                  label: const Text('Upload',
+                      style: TextStyle(color: Colors.white, fontSize: 20)),
                 ),
+              ],
+              if (isLoading) ...[
+                const SizedBox(height: 30),
+                const CircularProgressIndicator(),
+                const SizedBox(height: 10),
+                const Text('Uploading file...',
+                    style: TextStyle(color: Colors.grey)),
+              ],
             ],
           ),
         ),
