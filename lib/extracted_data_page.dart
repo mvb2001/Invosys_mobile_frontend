@@ -157,6 +157,7 @@ class _ExtractedDataPageState extends State<ExtractedDataPage> {
     try {
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString('access_token') ?? '';
+      final String alertId = '';
 
       await http.post(
         Uri.parse(url),
@@ -166,6 +167,7 @@ class _ExtractedDataPageState extends State<ExtractedDataPage> {
         },
         body: jsonEncode({
           'userId': userId,
+          'alertId': alertId,
           'fileName': fileName,
           'dateTime': dateTime,
           'status': status,

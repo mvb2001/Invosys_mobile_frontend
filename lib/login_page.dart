@@ -212,6 +212,8 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ),
 
+                    SizedBox(height: 20),
+
                     // Login Button
                     SizedBox(
                       width: 200,

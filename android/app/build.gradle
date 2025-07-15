@@ -24,7 +24,7 @@ android {
     }
 
     defaultConfig {
-        applicationId "com.example.mobile_frontend"
+        applicationId "com.helloworld.invosys"
         minSdk flutter.minSdkVersion.toInteger() // Ensure integer
         targetSdk flutter.targetSdkVersion.toInteger() // Ensure integer
         versionCode flutter.versionCode.toInteger() // Ensure integer

@@ -46,10 +46,10 @@ class AlertsPageState extends State<AlertsPage> {
         final userData = jsonDecode(response.body);
         return userData['id'].toString();
       } else {
-        print("Failed to fetch user info: ${response.statusCode}");
+        debugPrint("Failed to fetch user info: ${response.statusCode}");
       }
     } catch (e) {
-      print("Error fetching user info: $e");
+      debugPrint("Error fetching user info: $e");
     }
 
     return null;
@@ -64,6 +64,7 @@ class AlertsPageState extends State<AlertsPage> {
     if (userId == null) {
       setState(() {
         _isLoading = false;
+        _alerts.clear();
       });
       return;
     }
@@ -77,6 +78,7 @@ class AlertsPageState extends State<AlertsPage> {
       );
       setState(() {
         _isLoading = false;
+        _alerts.clear();
       });
       return;
     }
@@ -95,10 +97,14 @@ class AlertsPageState extends State<AlertsPage> {
         setState(() {
           _alerts = data.cast<Map<String, dynamic>>();
         });
+      } else if (response.statusCode == 404) {
+        // 🧹 clear the alerts list if none found
+        setState(() {
+          _alerts.clear();
+        });
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-              content: Text("Failed to load alerts: ${response.statusCode}")),
+          SnackBar(content: Text("Failed to load alerts: ${response.statusCode}")),
         );
       }
     } catch (e) {
@@ -109,6 +115,43 @@ class AlertsPageState extends State<AlertsPage> {
       setState(() {
         _isLoading = false;
       });
+    }
+  }
+
+  Future<void> deleteAllAlerts() async {
+    final userId = await fetchCurrentUserId();
+    if (userId == null) return;
+
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('access_token');
+
+    if (token == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("You are not logged in")),
+      );
+      return;
+    }
+
+    try {
+      final response = await http.delete(
+        Uri.parse('$baseUrl/alerts/user/$userId'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        loadAlerts();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Failed to delete all alerts: ${response.statusCode}")),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Error deleting all alerts: $e")),
+      );
     }
   }
 
@@ -127,6 +170,32 @@ class AlertsPageState extends State<AlertsPage> {
             tooltip: 'Refresh',
             onPressed: () {
               loadAlerts();
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.delete_forever, color: Colors.white),
+            tooltip: 'Delete All',
+            onPressed: () {
+              showDialog(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: const Text("Confirm Delete"),
+                  content: const Text("Are you sure you want to delete all alerts?"),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text("Cancel"),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        deleteAllAlerts();
+                      },
+                      child: const Text("Delete", style: TextStyle(color: Colors.red)),
+                    ),
+                  ],
+                ),
+              );
             },
           ),
         ],
@@ -161,13 +230,13 @@ class AlertsPageState extends State<AlertsPage> {
                     final fileName = alert['fileName'] ?? 'Unknown file';
 
                     String dateAndTime = 'No timestamp available';
-                      if (timestamp != null) {
-                        final dateStr =
-                            '${timestamp.year.toString().padLeft(4, '0')}-${timestamp.month.toString().padLeft(2, '0')}-${timestamp.day.toString().padLeft(2, '0')}';
-                        final timeStr =
-                            '${timestamp.hour.toString().padLeft(2, '0')}:${timestamp.minute.toString().padLeft(2, '0')}:${timestamp.second.toString().padLeft(2, '0')}';
-                        dateAndTime = 'Date: $dateStr   Time: $timeStr';
-                      }
+                    if (timestamp != null) {
+                      final dateStr =
+                          '${timestamp.year.toString().padLeft(4, '0')}-${timestamp.month.toString().padLeft(2, '0')}-${timestamp.day.toString().padLeft(2, '0')}';
+                      final timeStr =
+                          '${timestamp.hour.toString().padLeft(2, '0')}:${timestamp.minute.toString().padLeft(2, '0')}:${timestamp.second.toString().padLeft(2, '0')}';
+                      dateAndTime = 'Date: $dateStr   Time: $timeStr';
+                    }
 
                     return Card(
                       margin: const EdgeInsets.symmetric(

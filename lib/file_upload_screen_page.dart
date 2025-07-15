@@ -26,7 +26,6 @@ class _FileUploadScreenState extends State<FileUploadScreen> {
         allowedExtensions: ['pdf', 'jpg', 'jpeg'],
       );
 
-
       if (result?.files.single.path != null) {
         setState(() {
           filePath = result!.files.single.path!;
@@ -93,11 +92,10 @@ class _FileUploadScreenState extends State<FileUploadScreen> {
         final extracted = responseData['extracted_data'];
 
         final uploadedImageId = responseData['uploaded_image_id'] ?? '';
-        final extractedText = Map<String, dynamic>.from(
-            extracted['extracted_text'] ?? {});
-        final tableData = List<Map<String, dynamic>>.from(
-            extracted['table_data'] ?? []);
-
+        final extractedText =
+            Map<String, dynamic>.from(extracted['extracted_text'] ?? {});
+        final tableData =
+            List<Map<String, dynamic>>.from(extracted['table_data'] ?? []);
 
         // Pass userId and fileName to ExtractedDataPage now
         Navigator.push(
@@ -148,6 +146,7 @@ class _FileUploadScreenState extends State<FileUploadScreen> {
     try {
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString('access_token') ?? '';
+      final String alertId = '';
 
       await http.post(
         Uri.parse(url),
@@ -157,6 +156,7 @@ class _FileUploadScreenState extends State<FileUploadScreen> {
         },
         body: jsonEncode({
           'userId': userId,
+          'alertId': alertId,
           'fileName': fileName,
           'dateTime': dateTime,
           'status': status,
@@ -224,9 +224,10 @@ class _FileUploadScreenState extends State<FileUploadScreen> {
                   backgroundColor: Color(0xFF738678),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10)),
-                      minimumSize: const Size(200, 50),
+                  minimumSize: const Size(200, 50),
                 ),
-                icon: const Icon(Icons.attach_file, color: Colors.white, size: 26),
+                icon: const Icon(Icons.attach_file,
+                    color: Colors.white, size: 26),
                 label: const Text('Choose a File',
                     style: TextStyle(color: Colors.white, fontSize: 20)),
               ),
@@ -240,7 +241,7 @@ class _FileUploadScreenState extends State<FileUploadScreen> {
                     backgroundColor: Color(0xFF738678),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10)),
-                        minimumSize: const Size(200, 50),
+                    minimumSize: const Size(200, 50),
                   ),
                   icon: const Icon(Icons.upload, color: Colors.white, size: 26),
                   label: const Text('Upload',
