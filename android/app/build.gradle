@@ -8,6 +8,12 @@ plugins {
 // Define Kotlin version explicitly
 ext.kotlin_version = '1.7.10' // Update if needed
 
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file('key.properties')
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
 android {
     namespace "com.example.mobile_frontend"
 
@@ -31,12 +37,21 @@ android {
         versionName flutter.versionName
     }
 
-    buildTypes {
+    signingConfigs {
         release {
-            // TODO: Replace with your actual signing configuration.
-            signingConfig signingConfigs.debug
+            keyAlias keystoreProperties['keyAlias']
+            keyPassword keystoreProperties['keyPassword']
+            storeFile keystoreProperties['storeFile'] ? file(keystoreProperties['storeFile']) : null
+            storePassword keystoreProperties['storePassword']
         }
     }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+        }
+    }
+
 }
 
 flutter {
