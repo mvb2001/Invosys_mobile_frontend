@@ -112,7 +112,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       controller: _addressController,
                       decoration:
                           const InputDecoration(labelText: 'Address'),
-                      keyboardType: TextInputType.phone,
+                      keyboardType: TextInputType.text,
                       validator: (value) {
                         if (value == null || value.isEmpty) {
                           return 'Please enter your Address';

@@ -88,6 +88,7 @@ class _ExtractedDataPageState extends State<ExtractedDataPage> {
     }).toList();
 
     final body = {
+      "uploaded_image_id": widget.uploadedImageId,
       "extracted_data": {
         "extracted_text": updatedExtractedText,
         "table_data": updatedTableData,

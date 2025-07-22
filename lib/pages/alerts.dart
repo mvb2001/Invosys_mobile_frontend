@@ -15,6 +15,7 @@ class AlertsPage extends StatefulWidget {
 class AlertsPageState extends State<AlertsPage> {
   bool _isLoading = true;
   List<Map<String, dynamic>> _alerts = [];
+  String? _selectedAlertId;
 
   @override
   void initState() {
@@ -98,7 +99,6 @@ class AlertsPageState extends State<AlertsPage> {
           _alerts = data.cast<Map<String, dynamic>>();
         });
       } else if (response.statusCode == 404) {
-        // 🧹 clear the alerts list if none found
         setState(() {
           _alerts.clear();
         });
@@ -118,10 +118,7 @@ class AlertsPageState extends State<AlertsPage> {
     }
   }
 
-  Future<void> deleteAllAlerts() async {
-    final userId = await fetchCurrentUserId();
-    if (userId == null) return;
-
+  Future<void> deleteAlert(String alertId) async {
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('access_token');
 
@@ -134,7 +131,7 @@ class AlertsPageState extends State<AlertsPage> {
 
     try {
       final response = await http.delete(
-        Uri.parse('$baseUrl/alerts/user/$userId'),
+        Uri.parse('$baseUrl/alerts/$alertId'),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
@@ -142,15 +139,18 @@ class AlertsPageState extends State<AlertsPage> {
       );
 
       if (response.statusCode == 200) {
+        setState(() {
+          _selectedAlertId = null;
+        });
         loadAlerts();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Failed to delete all alerts: ${response.statusCode}")),
+          SnackBar(content: Text("Failed to delete alert: ${response.statusCode}")),
         );
       }
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error deleting all alerts: $e")),
+        SnackBar(content: Text("Error deleting alert: $e")),
       );
     }
   }
@@ -170,32 +170,6 @@ class AlertsPageState extends State<AlertsPage> {
             tooltip: 'Refresh',
             onPressed: () {
               loadAlerts();
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.delete_forever, color: Colors.white),
-            tooltip: 'Delete All',
-            onPressed: () {
-              showDialog(
-                context: context,
-                builder: (context) => AlertDialog(
-                  title: const Text("Confirm Delete"),
-                  content: const Text("Are you sure you want to delete all alerts?"),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text("Cancel"),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                        deleteAllAlerts();
-                      },
-                      child: const Text("Delete", style: TextStyle(color: Colors.red)),
-                    ),
-                  ],
-                ),
-              );
             },
           ),
         ],
@@ -228,6 +202,7 @@ class AlertsPageState extends State<AlertsPage> {
                     final status = alert['status'] ?? 'unknown';
                     final message = alert['message'] ?? 'No details';
                     final fileName = alert['fileName'] ?? 'Unknown file';
+                    final alertId = alert['alertId'] ?? '';
 
                     String dateAndTime = 'No timestamp available';
                     if (timestamp != null) {
@@ -238,25 +213,66 @@ class AlertsPageState extends State<AlertsPage> {
                       dateAndTime = 'Date: $dateStr   Time: $timeStr';
                     }
 
-                    return Card(
-                      margin: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 6),
-                      child: ListTile(
-                        leading: Icon(
-                          status == 'success'
-                              ? Icons.check_circle
-                              : Icons.error,
-                          color: status == 'success'
-                              ? Colors.green
-                              : Colors.red,
-                        ),
-                        title: Text(message),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text("File: $fileName"),
-                            Text(dateAndTime),
-                          ],
+                    final isSelected = _selectedAlertId == alertId;
+
+                    return GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          if (isSelected) {
+                            _selectedAlertId = null;
+                          } else {
+                            _selectedAlertId = alertId;
+                          }
+                        });
+                      },
+                      child: Card(
+                        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        child: ListTile(
+                          leading: Icon(
+                            status == 'success' ? Icons.check_circle : Icons.error,
+                            color: status == 'success' ? Colors.green : Colors.red,
+                          ),
+                          title: Text(message),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text("File: $fileName"),
+                              Text(dateAndTime),
+                              if (isSelected)
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton.icon(
+                                    onPressed: () {
+                                      showDialog(
+                                        context: context,
+                                        builder: (context) => AlertDialog(
+                                          title: const Text("Confirm Delete"),
+                                          content: const Text("Are you sure you want to delete this alert?"),
+                                          actions: [
+                                            TextButton(
+                                              onPressed: () => Navigator.pop(context),
+                                              child: const Text("Cancel"),
+                                            ),
+                                            TextButton(
+                                              onPressed: () {
+                                                Navigator.pop(context);
+                                                deleteAlert(alertId);
+                                              },
+                                              child: const Text("Delete", style: TextStyle(color: Colors.red)),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                    icon: const Icon(Icons.delete, color: Colors.red, size: 20),
+                                    label: const Text(
+                                      "Delete",
+                                      style: TextStyle(color: Colors.red),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     );
