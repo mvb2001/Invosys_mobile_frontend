@@ -39,11 +39,13 @@ class _ExtractedDataPageState extends State<ExtractedDataPage> {
         entry.key: TextEditingController(text: entry.value?.toString() ?? "")
     };
 
-    tableDataControllers = widget.tableData.map<Map<String, TextEditingController>>((row) {
+    tableDataControllers =
+        widget.tableData.map<Map<String, TextEditingController>>((row) {
       if (row is Map<String, dynamic>) {
         return {
           for (var entry in row.entries)
-            entry.key: TextEditingController(text: entry.value?.toString() ?? "")
+            entry.key:
+                TextEditingController(text: entry.value?.toString() ?? "")
         };
       }
       return {};
@@ -78,12 +80,17 @@ class _ExtractedDataPageState extends State<ExtractedDataPage> {
     }
 
     final updatedExtractedText = {
-      for (var entry in extractedTextControllers.entries) entry.key: entry.value.text
+      for (var entry in extractedTextControllers.entries)
+        entry.key:
+            entry.value.text.trim().isEmpty ? null : entry.value.text.trim()
     };
 
-    final updatedTableData = tableDataControllers.map<Map<String, dynamic>>((row) {
+    final updatedTableData =
+        tableDataControllers.map<Map<String, dynamic>>((row) {
       return {
-        for (var entry in row.entries) entry.key: entry.value.text
+        for (var entry in row.entries)
+          entry.key:
+              entry.value.text.trim().isEmpty ? null : entry.value.text.trim()
       };
     }).toList();
 
@@ -217,7 +224,8 @@ class _ExtractedDataPageState extends State<ExtractedDataPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Extracted Data", style: TextStyle(color: Colors.white)),
+        title:
+            const Text("Extracted Data", style: TextStyle(color: Colors.white)),
         backgroundColor: const Color.fromARGB(255, 87, 90, 73),
       ),
       body: SingleChildScrollView(
@@ -287,7 +295,8 @@ class _ExtractedDataPageState extends State<ExtractedDataPage> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 14),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 40, vertical: 14),
                 ),
                 child: isSubmitting
                     ? const SizedBox(

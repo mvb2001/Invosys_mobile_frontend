@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'login_page.dart';
 
 void main() {
-  runApp(MyApp());
+  runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
@@ -12,8 +12,11 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Mobile Frontend',
-      home: LoginPage()
+      title: 'InvoSys',
+      theme: ThemeData(
+        fontFamily: 'Nunito',
+      ),
+      home: const LoginPage(), 
     );
   }
 }

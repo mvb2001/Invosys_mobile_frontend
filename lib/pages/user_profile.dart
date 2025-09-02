@@ -66,7 +66,6 @@ class _UserProfilePageState extends State<UserProfilePage> {
           role = userData['role'] ?? '';
         });
 
-        // Load saved picture after userId is known
         await _loadProfilePicture();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(

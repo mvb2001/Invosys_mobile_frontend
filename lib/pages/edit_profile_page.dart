@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class EditProfilePage extends StatefulWidget {
-  final String userId; // Added userId to the constructor
+  final String userId; 
   final String name;
   final String email;
   final String mobileNumber;
@@ -9,7 +9,7 @@ class EditProfilePage extends StatefulWidget {
 
   const EditProfilePage({
     super.key,
-    required this.userId, // Required userId parameter
+    required this.userId,
     required this.name,
     required this.email,
     required this.mobileNumber,
@@ -47,7 +47,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   void _saveChanges() {
     if (_formKey.currentState!.validate()) {
-      // Return the updated data to the previous screen
       Navigator.pop(context, {
         'userId': widget.userId,
         'name': _nameController.text,
@@ -123,7 +122,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   ],
                 ),
               ),
-              // Add the ElevatedButton at the bottom
               SizedBox(
                 width: 155,
                 height: 45,
@@ -135,7 +133,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     minimumSize:
-                        const Size(double.infinity, 50), // Full-width button
+                        const Size(double.infinity, 50),
                   ),
                   child: const Text(
                     'Save Changes',

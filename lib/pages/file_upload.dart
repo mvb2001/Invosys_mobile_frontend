@@ -10,8 +10,6 @@ import 'package:mobile_frontend/constants.dart';
 import './../file_upload_screen_page.dart';
 import 'package:mobile_frontend/extracted_data_page.dart';
 
-// ✅ Imports remain the same
-
 class UploadPage extends StatefulWidget {
   const UploadPage({super.key});
 
@@ -25,7 +23,12 @@ class _UploadPageState extends State<UploadPage> {
 
   Future<void> _pickImage(ImageSource source) async {
     final picker = ImagePicker();
-    final pickedFile = await picker.pickImage(source: source);
+    final pickedFile = await picker.pickImage(
+      source: source,
+      //maxWidth: 800,
+      //maxHeight: 800,
+      //imageQuality: 60,
+    );
 
     if (pickedFile == null) {
       debugPrint("No image captured.");

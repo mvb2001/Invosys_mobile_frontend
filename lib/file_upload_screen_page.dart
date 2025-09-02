@@ -97,7 +97,6 @@ class _FileUploadScreenState extends State<FileUploadScreen> {
         final tableData =
             List<Map<String, dynamic>>.from(extracted['table_data'] ?? []);
 
-        // Pass userId and fileName to ExtractedDataPage now
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -113,7 +112,6 @@ class _FileUploadScreenState extends State<FileUploadScreen> {
       } else {
         _showSnackBar("Upload failed", success: false);
 
-        // Send upload fail alert
         await _sendAlert(
           alertsUrl,
           userId,
@@ -127,7 +125,6 @@ class _FileUploadScreenState extends State<FileUploadScreen> {
       debugPrint("Upload error: $e");
       _showSnackBar("Error uploading file: $e", success: false);
 
-      // Send fail alert with error message
       await _sendAlert(
         alertsUrl,
         userId,

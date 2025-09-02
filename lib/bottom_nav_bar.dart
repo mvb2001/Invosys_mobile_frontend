@@ -22,7 +22,6 @@ class _BottomNavBarState extends State<BottomNavBar> {
   void initState() {
     super.initState();
 
-    // Initialize pages here with the key for AlertsPage
     _pages = [
       const UploadPage(),
       const UserProfilePage(),
